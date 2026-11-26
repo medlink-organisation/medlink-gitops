@@ -1,0 +1,6 @@
+apiVersion: v2
+name: application
+description: Generic chart for MedLink stateless workloads (Spring services, frontend, Keycloak, ClamAV)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

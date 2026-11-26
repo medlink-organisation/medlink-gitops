@@ -1,0 +1,106 @@
+{
+  "realm": "medilink",
+  "displayName": "MedLink",
+  "enabled": true,
+  "sslRequired": "external",
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "rememberMe": true,
+  "resetPasswordAllowed": true,
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": false,
+  "verifyEmail": true,
+  "bruteForceProtected": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "passwordPolicy": "hashAlgorithm(argon2) and hashIterations(-1) and length(12) and digits(1) and upperCase(1) and lowerCase(1) and specialChars(1)",
+  "smtpServer": {
+    "host": "smtp.gmail.com",
+    "port": "587",
+    "from": "medilink.support1@gmail.com",
+    "fromDisplayName": "MedLink",
+    "replyTo": "medilink.support1@gmail.com",
+    "replyToDisplayName": "Support MedLink",
+    "auth": "true",
+    "user": "medilink.support1@gmail.com",
+    "password": "${GMAIL_APP_PASSWORD}",
+    "ssl": "false",
+    "starttls": "true"
+  },
+  "roles": {
+    "realm": [
+      {"name": "ADMIN", "description": "Administrateur MedLink"},
+      {"name": "PATIENT", "description": "Patient MedLink"},
+      {"name": "PRATICIEN", "description": "Praticien MedLink"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "medilink-angular",
+      "name": "MedLink Angular Application",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "rootUrl": "http://medlink.localhost",
+      "baseUrl": "/",
+      "redirectUris": ["http://medlink.localhost/*"],
+      "webOrigins": ["http://medlink.localhost"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://medlink.localhost/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "medlink-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "medlink-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "medilink-spring",
+      "name": "MedLink Spring Services",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${MEDILINK_SPRING_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "email": "${MEDILINK_ADMIN_EMAIL}",
+      "firstName": "MedLink",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": false,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${MEDILINK_ADMIN_INITIAL_PASSWORD}",
+          "temporary": true
+        }
+      ],
+      "realmRoles": ["ADMIN"],
+      "requiredActions": ["UPDATE_PASSWORD", "VERIFY_EMAIL"]
+    }
+  ]
+}

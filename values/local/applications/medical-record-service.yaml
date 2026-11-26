@@ -1,0 +1,34 @@
+fullnameOverride: medical-record-service
+replicas: 1
+image:
+  repository: ihab0/medical-record-service
+  # Updated by the CI (local) or the promote workflow (prod).
+  tag: "SET_ME"
+container:
+  port: 8066
+service:
+  port: 8066
+env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: kube
+  - name: SERVER_PORT
+    value: "8066"
+  - name: CONFIG_SERVICE_URL
+    value: http://config-service:8899
+  - name: DISCOVERY_SERVICE_URL
+    value: http://discovery-service:8761/eureka
+  - name: VAULT_URI
+    value: http://vault-active:8200
+# role_id / secret_id written by the vault-bootstrap Job.
+existingSecret: medical-record-service-vault-credentials
+probes:
+  enabled: true
+  startup:
+    failureThreshold: 60
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi

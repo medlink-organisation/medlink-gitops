@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ include "vb.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    # Created before the Sync-hook Job (wave 0).
+    argocd.argoproj.io/sync-wave: "-1"
+---
+# Reads the init/token/seed Secrets and writes the *-vault-credentials Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "vb.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    # Created before the Sync-hook Job (wave 0).
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list", "create", "update", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "vb.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    # Created before the Sync-hook Job (wave 0).
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "vb.name" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "vb.name" . }}
+    namespace: {{ .Release.Namespace }}

@@ -1,0 +1,53 @@
+# One Argo CD Application per file in values/prod/stateful/.
+# The Application is named after the file's fullnameOverride.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: medlink-stateful
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - git:
+        repoURL: https://github.com/medlink-organisation/medlink-gitops.git
+        revision: main
+        files:
+          - path: values/prod/stateful/*.yaml
+  template:
+    metadata:
+      name: '{{ .fullnameOverride }}'
+      labels:
+        app.kubernetes.io/part-of: medlink
+        app.kubernetes.io/component: stateful
+        medlink.io/environment: prod
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: medlink
+      source:
+        repoURL: https://github.com/medlink-organisation/medlink-gitops.git
+        targetRevision: main
+        path: charts/stateful
+        helm:
+          releaseName: '{{ .fullnameOverride }}'
+          valueFiles:
+            - '../../values/prod/stateful/{{ .path.filename }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: medlink
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+        retry:
+          limit: 10
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m

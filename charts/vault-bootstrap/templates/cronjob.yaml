@@ -1,0 +1,26 @@
+{{- if and .Values.unseal.enabled .Values.unseal.cronJob.enabled }}
+# Vault seals itself whenever a pod restarts. This re-unseals it (local only).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "vb.name" . }}-unseal
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.unseal.cronJob.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 110
+      ttlSecondsAfterFinished: 600
+      template:
+        metadata:
+          labels:
+            {{- include "vb.labels" . | nindent 12 }}
+        spec:
+          {{- include "vb.podSpec" (dict "ctx" . "mode" "unseal") | nindent 10 }}
+{{- end }}

@@ -1,0 +1,17 @@
+# EKS creates no default StorageClass. PVCs of PostgreSQL, Kafka and
+# MinIO (storageClassName "") use this one. Needs the aws-ebs-csi-driver
+# add-on (installed by medlink-infra).
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+    argocd.argoproj.io/sync-wave: "-3"
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+parameters:
+  type: gp3
+  encrypted: "true"

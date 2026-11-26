@@ -1,0 +1,64 @@
+# Ingress controller. Replaces ingress-nginx, which was retired in March 2026.
+# The Ingress objects in values/ use ingressClassName: traefik.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traefik
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    repoURL: https://traefik.github.io/charts
+    chart: traefik
+    targetRevision: 41.3.0
+    helm:
+      releaseName: traefik
+      values: |
+        # EKS on a budget: NodePort 30080/30443 on every node instead of a
+        # LoadBalancer (~$18/month). medlink-infra opens these ports in the
+        # node security group. For a stable public address, switch to
+        # "service.type: LoadBalancer" and remove the nodePort lines.
+        deployment:
+          replicas: 1
+        service:
+          type: NodePort
+        ports:
+          web:
+            nodePort: 30080
+          websecure:
+            nodePort: 30443
+        ingressClass:
+          enabled: true
+          isDefaultClass: true
+          name: traefik
+        providers:
+          kubernetesIngress:
+            enabled: true
+          kubernetesCRD:
+            enabled: true
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traefik
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+retry:
+  limit: 10
+  backoff:
+    duration: 30s
+    factor: 2
+    maxDuration: 5m

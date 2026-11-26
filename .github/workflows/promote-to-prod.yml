@@ -1,0 +1,106 @@
+name: Promote to prod
+
+# Copies image tags from values/local to values/prod and opens a pull request.
+# Prod changes only reach the cluster after a person reviews and merges it.
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Values file to promote (without .yaml), or "all"
+        required: true
+        type: choice
+        options:
+          - all
+          - auth-service
+          - config-service
+          - directory-service
+          - discovery-service
+          - gateway-service
+          - medical-record-service
+          - praticien-service
+          - scheduling-service
+          - workflow-service
+          - frontend
+      version:
+        description: Tag to deploy (empty = the tag currently in values/local)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Update prod values
+        id: update
+        env:
+          SERVICE: ${{ inputs.service }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ "$SERVICE" == "all" ]]; then
+            [[ -z "$VERSION" ]] || { echo "version must be empty when promoting all services"; exit 1; }
+            files=(values/local/applications/*.yaml)
+          else
+            files=("values/local/applications/${SERVICE}.yaml")
+          fi
+
+          summary=""
+          for local_file in "${files[@]}"; do
+            name="$(basename "$local_file")"
+            prod_file="values/prod/applications/${name}"
+            [[ -f "$prod_file" ]] || { echo "Missing $prod_file"; exit 1; }
+            repo="$(yq '.image.repository' "$local_file")"
+            # Only promote images built by the MedLink CI.
+            [[ "$repo" == ihab0/* ]] || continue
+
+            tag="${VERSION:-$(yq '.image.tag' "$local_file")}"
+            if [[ "$tag" == "SET_ME" || -z "$tag" ]]; then
+              echo "Skipping ${name}: no published tag in values/local"
+              continue
+            fi
+            if [[ ! "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Invalid version for ${name}: ${tag}"; exit 1
+            fi
+            current="$(yq '.image.tag' "$prod_file")"
+            [[ "$current" == "$tag" ]] && continue
+            TAG="$tag" yq -i '.image.tag = strenv(TAG)' "$prod_file"
+            summary+="- \`${name%.yaml}\`: ${current} -> ${tag}"$'\n'
+          done
+
+          if [[ -z "$summary" ]]; then
+            echo "Nothing to promote."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "summary<<EOF"
+            printf '%s' "$summary"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open pull request
+        if: steps.update.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVICE: ${{ inputs.service }}
+          SUMMARY: ${{ steps.update.outputs.summary }}
+        run: |
+          set -euo pipefail
+          branch="promote/${SERVICE}-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add values/prod/applications
+          git commit -m "chore(prod): promote ${SERVICE}"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Promote ${SERVICE} to prod" \
+            --body "$(printf 'Image tags promoted from `values/local` to `values/prod`:\n\n%s' "$SUMMARY")"

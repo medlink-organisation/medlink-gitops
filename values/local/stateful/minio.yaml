@@ -1,0 +1,57 @@
+fullnameOverride: minio
+replicas: 1
+image:
+  repository: docker.io/pgsty/silo
+  tag: RELEASE.2026-11-12T00-00-00Z
+  pullPolicy: IfNotPresent
+container:
+  args:
+    - server
+    - /data
+    - --console-address
+    - ":9001"
+  ports:
+    - name: minio
+      containerPort: 9000
+    - name: minio-console
+      containerPort: 9001
+service:
+  enabled: true
+  ports:
+    - name: minio
+      port: 9000
+    - name: minio-console
+      port: 9001
+secret:
+  create: false
+  existingSecret: minio-credentials
+persistence:
+  enabled: true
+  mountPath: /data
+  size: 10Gi
+  storageClassName: ""
+  accessModes:
+    - ReadWriteOnce
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 1Gi
+readinessProbe:
+  httpGet:
+    path: /minio/health/live
+    port: minio
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 5
+livenessProbe:
+  httpGet:
+    path: /minio/health/live
+    port: minio
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 5

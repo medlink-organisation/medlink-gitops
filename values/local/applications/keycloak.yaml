@@ -1,0 +1,84 @@
+fullnameOverride: keycloak
+replicas: 1
+image:
+  repository: quay.io/keycloak/keycloak
+  tag: "26.8.0"
+container:
+  port: 8080
+  extraPorts:
+    - name: management
+      containerPort: 9000
+service:
+  port: 8080
+  # Port 80 lets pods call the public issuer URL (http://keycloak.localhost)
+  # once CoreDNS rewrites keycloak.localhost to this Service (see README).
+  extraPorts:
+    - name: http-80
+      port: 80
+      targetPort: http
+command:
+  - /opt/keycloak/bin/kc.sh
+  - start
+  - --http-enabled=true
+  - --http-port=8080
+  - --import-realm
+env:
+  - name: KC_DB
+    value: postgres
+  - name: KC_DB_URL_HOST
+    value: medlink-db
+  - name: KC_DB_URL_PORT
+    value: "5432"
+  - name: KC_HEALTH_ENABLED
+    value: "true"
+  - name: KC_HTTP_ENABLED
+    value: "true"
+  - name: KC_HOSTNAME
+    value: http://keycloak.localhost
+  - name: KC_HOSTNAME_STRICT
+    value: "false"
+  - name: KC_PROXY_HEADERS
+    value: xforwarded
+# DB credentials, bootstrap admin, and the placeholders used by the realm file
+# (MEDILINK_SPRING_CLIENT_SECRET, MEDILINK_ADMIN_*, GMAIL_APP_PASSWORD).
+existingSecret: keycloak-service-credentials
+realmConfig:
+  fileName: realm-local.json
+  sourceFile: files/realm-local.json
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+# Keycloak 26 serves /health on the management port (9000), not on 8080.
+probes:
+  enabled: true
+  port: management
+  startup:
+    path: /health/started
+    initialDelaySeconds: 20
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 120
+  readiness:
+    path: /health/ready
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  liveness:
+    path: /health/live
+    initialDelaySeconds: 10
+    periodSeconds: 15
+    timeoutSeconds: 3
+    failureThreshold: 3
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: keycloak.localhost
+      paths:
+        - path: /
+          pathType: Prefix

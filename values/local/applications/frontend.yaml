@@ -1,0 +1,45 @@
+fullnameOverride: medlink-frontend
+replicas: 1
+image:
+  repository: ihab0/medlink-frontend
+  # Updated by the medlink-app CI (local) or the promote workflow (prod).
+  tag: "SET_ME"
+container:
+  port: 80
+service:
+  port: 80
+resources:
+  requests:
+    cpu: 20m
+    memory: 32Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+probes:
+  enabled: true
+  startup:
+    path: /
+    initialDelaySeconds: 2
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 12
+  readiness:
+    path: /
+    initialDelaySeconds: 2
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+  liveness:
+    path: /
+    initialDelaySeconds: 5
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - host: medlink.localhost
+      paths:
+        - path: /
+          pathType: Prefix

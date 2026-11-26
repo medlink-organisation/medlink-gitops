@@ -1,0 +1,42 @@
+fullnameOverride: scheduling-service
+replicas: 1
+image:
+  repository: ihab0/scheduling-service
+  # Updated by the CI (local) or the promote workflow (prod).
+  tag: "SET_ME"
+container:
+  port: 8065
+  extraPorts:
+    - name: grpc
+      containerPort: 9093
+service:
+  port: 8065
+  extraPorts:
+    - name: grpc
+      port: 9093
+env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: kube
+  - name: SERVER_PORT
+    value: "8065"
+  - name: SCHEDULING_GRPC_PORT
+    value: "9093"
+  - name: CONFIG_SERVICE_URL
+    value: http://config-service:8899
+  - name: DISCOVERY_SERVICE_URL
+    value: http://discovery-service:8761/eureka
+  - name: VAULT_URI
+    value: http://vault-active:8200
+# role_id / secret_id written by the vault-bootstrap Job.
+existingSecret: scheduling-service-vault-credentials
+probes:
+  enabled: true
+  startup:
+    failureThreshold: 60
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi

@@ -1,0 +1,113 @@
+# Defaults for every workload rendered from this chart.
+# Each file under values/<env>/applications/ overrides these.
+
+# Also used by the ApplicationSet as the Argo CD Application name.
+fullnameOverride: ""
+
+replicas: 1
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Optional container command override (used by Keycloak).
+command: []
+args: []
+
+container:
+  port: null
+  # Extra named ports, e.g. gRPC: [{name: grpc, containerPort: 9091}]
+  extraPorts: []
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: null
+  # Extra service ports: [{name: grpc, port: 9091, targetPort: grpc}]
+  extraPorts: []
+
+# Non-secret environment variables, rendered into a ConfigMap.
+env: []
+
+# Existing Secret (Sealed Secret or vault-bootstrap output) loaded with envFrom.
+existingSecret: ""
+# Additional existing Secrets loaded with envFrom.
+extraSecrets: []
+# Pick single keys from existingSecret: [{name: ENV_NAME, key: secretKey}]
+existingSecretEnv: []
+
+# Inline secret values. Avoid in Git, prefer existingSecret.
+secretEnv: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+podAnnotations: {}
+podSecurityContext: {}
+containerSecurityContext: {}
+
+terminationGracePeriodSeconds: 30
+
+probes:
+  enabled: true
+  # Named container port the probes hit (http, or an extraPorts name).
+  port: http
+  startup:
+    path: /actuator/health
+    initialDelaySeconds: 15
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 30
+  readiness:
+    path: /actuator/health/readiness
+    initialDelaySeconds: 5
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 3
+  liveness:
+    path: /actuator/health/liveness
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+serviceAccount:
+  create: true
+  name: ""
+  automount: false
+  annotations: {}
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+ingress:
+  enabled: false
+  className: traefik
+  annotations: {}
+  hosts: []
+  tls: []
+
+# Keycloak realm import. sourceFile is relative to the chart root.
+# realmConfig:
+#   fileName: realm-local.json
+#   sourceFile: files/realm-local.json
+realmConfig: {}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

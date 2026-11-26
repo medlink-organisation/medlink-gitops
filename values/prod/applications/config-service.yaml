@@ -1,0 +1,33 @@
+fullnameOverride: config-service
+replicas: 1
+image:
+  repository: ihab0/config-service
+  tag: "SET_ME"
+container:
+  port: 8899
+service:
+  port: 8899
+env:
+  - name: SERVER_PORT
+    value: "8899"
+  - name: DISCOVERY_SERVICE_URL
+    value: http://discovery-service:8761/eureka
+  # Misspelt name kept from the original repo in case config-service's
+  # application.yaml reads it. Delete it once you have checked.
+  - name: DISOVVERY_SERVICE_URL
+    value: http://discovery-service:8761/eureka
+  - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_BROKERS
+    value: kafka:9092
+# CONFIG_REPOS + GITHUB_WEBHOOK_SECRET (Sealed Secret).
+existingSecret: config-service-credentials
+probes:
+  enabled: true
+  startup:
+    failureThreshold: 60
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi

@@ -1,0 +1,19 @@
+fullnameOverride: clamav
+replicas: 1
+image:
+  repository: clamav/clamav
+  tag: stable_base
+container:
+  port: 3310
+service:
+  port: 3310
+# ClamAV loads its signature database in memory (~1.5 GB+).
+resources:
+  requests:
+    cpu: 100m
+    memory: 1536Mi
+  limits:
+    cpu: "1"
+    memory: 3Gi
+probes:
+  enabled: false

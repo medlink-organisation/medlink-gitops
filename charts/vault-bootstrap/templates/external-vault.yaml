@@ -1,0 +1,44 @@
+{{- if .Values.externalVault.enabled }}
+# Vault runs outside the cluster (EC2 instance from medlink-infra). This
+# selector-less Service + EndpointSlice gives it the same in-cluster name as
+# the Helm-installed Vault (vault-active), so VAULT_URI=http://vault-active:8200
+# works unchanged in every service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.externalVault.serviceName }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.externalVault.port }}
+      targetPort: {{ .Values.externalVault.port }}
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: {{ .Values.externalVault.serviceName }}-ec2
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+    kubernetes.io/service-name: {{ .Values.externalVault.serviceName }}
+    endpointslice.kubernetes.io/managed-by: vault-bootstrap.medlink.io
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+addressType: IPv4
+ports:
+  - name: http
+    port: {{ .Values.externalVault.port }}
+    protocol: TCP
+endpoints:
+  - addresses:
+      - {{ required "externalVault.ip is required (terraform output vault_private_ip)" .Values.externalVault.ip | quote }}
+    conditions:
+      ready: true
+{{- end }}

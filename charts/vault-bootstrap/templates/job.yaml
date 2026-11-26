@@ -1,0 +1,24 @@
+# Argo CD Sync hook: re-created and re-run on every sync of this app
+# (i.e. whenever the vault-bootstrap values or chart change, or on manual sync).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "vb.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: {{ .Values.job.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.job.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: {{ .Values.job.ttlSecondsAfterFinished }}
+  template:
+    metadata:
+      labels:
+        {{- include "vb.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      {{- include "vb.podSpec" (dict "ctx" . "mode" "bootstrap") | nindent 6 }}

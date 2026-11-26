@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "vb.name" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    # Created before the Sync-hook Job (wave 0).
+    argocd.argoproj.io/sync-wave: "-1"
+data:
+  bootstrap.sh: |-
+{{ .Files.Get "files/bootstrap.sh" | indent 4 }}
+  config.json: |-
+{{ dict
+    "waitTimeoutSeconds" .Values.waitTimeoutSeconds
+    "init" .Values.init
+    "unseal" (omit .Values.unseal "cronJob")
+    "token" .Values.token
+    "kv" .Values.kv
+    "approle" .Values.approle
+    "services" .Values.services
+  | toPrettyJson | indent 4 }}

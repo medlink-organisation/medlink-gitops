@@ -1,0 +1,48 @@
+fullnameOverride: auth-service
+replicas: 1
+image:
+  repository: ihab0/auth-service
+  # Updated by the CI (local) or the promote workflow (prod).
+  tag: "SET_ME"
+container:
+  port: 8061
+  extraPorts:
+    - name: grpc
+      containerPort: 9091
+service:
+  port: 8061
+  extraPorts:
+    - name: grpc
+      port: 9091
+env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: kube
+  - name: SERVER_PORT
+    value: "8061"
+  - name: CONFIG_SERVICE_URL
+    value: http://config-service:8899
+  - name: DISCOVERY_SERVICE_URL
+    value: http://discovery-service:8761/eureka
+  - name: VAULT_URI
+    value: http://vault-active:8200
+  - name: KEYCLOAK_SERVER_URL
+    value: http://keycloak:8080
+  - name: KEYCLOAK_ISSUER_URI
+    value: https://keycloak.medlink.example.com/realms/medilink
+  - name: KEYCLOAK_REALM
+    value: medilink
+  - name: KEYCLOAK_CLIENT_ID
+    value: medilink-spring
+# role_id / secret_id written by the vault-bootstrap Job.
+existingSecret: auth-service-vault-credentials
+probes:
+  enabled: true
+  startup:
+    failureThreshold: 60
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi

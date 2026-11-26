@@ -1,0 +1,50 @@
+fullnameOverride: workflow-service
+replicas: 1
+image:
+  repository: ihab0/workflow-service
+  # Updated by the CI (local) or the promote workflow (prod).
+  tag: "SET_ME"
+# Same HTTP port as scheduling-service (as in the original repo). It is harmless
+# in Kubernetes because each service has its own ClusterIP.
+container:
+  port: 8065
+  extraPorts:
+    - name: grpc
+      containerPort: 9094
+service:
+  port: 8065
+  extraPorts:
+    - name: grpc
+      port: 9094
+env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: kube
+  - name: SERVER_PORT
+    value: "8065"
+  - name: WORKFLOW_GRPC_PORT
+    value: "9094"
+  - name: CONFIG_SERVICE_URL
+    value: http://config-service:8899
+  - name: DISCOVERY_SERVICE_URL
+    value: http://discovery-service:8761/eureka
+  - name: VAULT_URI
+    value: http://vault-active:8200
+  - name: SCHEDULING_GRPC_TARGET
+    value: static://scheduling-service:9093
+  - name: AUTH_GRPC_TARGET
+    value: static://auth-service:9091
+  - name: PRATICIEN_GRPC_TARGET
+    value: static://praticien-service:9092
+# role_id / secret_id written by the vault-bootstrap Job.
+existingSecret: workflow-service-vault-credentials
+probes:
+  enabled: true
+  startup:
+    failureThreshold: 60
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi

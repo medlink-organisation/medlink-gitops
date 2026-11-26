@@ -1,0 +1,53 @@
+# One Argo CD Application per file in values/local/applications/.
+# The Application is named after the file's fullnameOverride.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: medlink-services
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - git:
+        repoURL: https://github.com/medlink-organisation/medlink-gitops.git
+        revision: main
+        files:
+          - path: values/local/applications/*.yaml
+  template:
+    metadata:
+      name: '{{ .fullnameOverride }}'
+      labels:
+        app.kubernetes.io/part-of: medlink
+        app.kubernetes.io/component: service
+        medlink.io/environment: local
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: medlink
+      source:
+        repoURL: https://github.com/medlink-organisation/medlink-gitops.git
+        targetRevision: main
+        path: charts/application
+        helm:
+          releaseName: '{{ .fullnameOverride }}'
+          valueFiles:
+            - '../../values/local/applications/{{ .path.filename }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: medlink
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+        retry:
+          limit: 10
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m

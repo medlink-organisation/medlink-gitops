@@ -1,0 +1,24 @@
+# Single Eureka node: a peer-aware Eureka cluster needs extra configuration.
+fullnameOverride: discovery-service
+replicas: 1
+image:
+  repository: ihab0/discovery-service
+  tag: "SET_ME"
+container:
+  port: 8761
+service:
+  port: 8761
+env:
+  - name: SERVER_PORT
+    value: "8761"
+probes:
+  enabled: true
+  startup:
+    failureThreshold: 60
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: "1"
+    memory: 768Mi

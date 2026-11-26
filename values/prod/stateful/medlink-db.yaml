@@ -1,0 +1,64 @@
+# Single PostgreSQL instance on an EBS gp3 volume. Data is lost on cluster-down.sh.
+fullnameOverride: medlink-db
+replicas: 1
+image:
+  repository: postgres
+  tag: 17-alpine
+  pullPolicy: IfNotPresent
+container:
+  port: 5432
+  portName: postgres
+  args:
+    - "-c"
+    - "max_connections=200"
+service:
+  enabled: true
+  port: 5432
+configMap:
+  enabled: true
+  data:
+    POSTGRES_USER: postgres
+    PGDATA: /var/lib/postgresql/data/pgdata
+secret:
+  create: false
+  existingSecret: medlink-db-credentials
+initScripts:
+  enabled: true
+  data:
+    01-init-keycloak-db.sh: |
+      #!/bin/sh
+      set -eu
+      psql --username "$POSTGRES_USER" --dbname postgres \
+        --set=ON_ERROR_STOP=1 \
+        --set=db_name="$KEYCLOAK_DB_NAME" \
+        --set=db_user="$KEYCLOAK_DB_USER" \
+        --set=db_password="$KEYCLOAK_DB_PASSWORD" <<'SQL'
+      SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'db_user', :'db_password')
+      WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'db_user') \gexec
+      SELECT format('CREATE DATABASE %I OWNER %I', :'db_name', :'db_user')
+      WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'db_name') \gexec
+      SQL
+persistence:
+  enabled: true
+  mountPath: /var/lib/postgresql/data
+  size: 10Gi
+  storageClassName: ""
+  accessModes:
+    - ReadWriteOnce
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 2Gi
+readinessProbe:
+  exec:
+    command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d postgres"]
+  initialDelaySeconds: 10
+  periodSeconds: 5
+livenessProbe:
+  exec:
+    command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d postgres"]
+  initialDelaySeconds: 30
+  periodSeconds: 10

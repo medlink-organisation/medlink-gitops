@@ -1,0 +1,13 @@
+{{- if .Values.env }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "service.fullname" . }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "service.labels" . | nindent 4 }}
+data:
+  {{- range .Values.env }}
+  {{ .name }}: {{ .value | toString | quote }}
+  {{- end }}
+{{- end }}

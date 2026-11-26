@@ -1,0 +1,29 @@
+# Root "App of Apps" for the prod cluster.
+#   kubectl apply -n argocd -f argocd/bootstrap-prod.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: medlink-prod
+  namespace: argocd
+  # No cascade finalizer: deleting the root app must not delete the platform.
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/medlink-organisation/medlink-gitops.git
+    targetRevision: main
+    path: argocd/prod
+    directory:
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+retry:
+  limit: 10
+  backoff:
+    duration: 30s
+    factor: 2
+    maxDuration: 5m

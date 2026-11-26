@@ -1,0 +1,16 @@
+{{- if .Values.realmConfig }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "service.fullname" . }}-realm
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "service.labels" . | nindent 4 }}
+data:
+  {{- $content := .Files.Get (required "realmConfig.sourceFile is required" .Values.realmConfig.sourceFile) }}
+  {{- if not $content }}
+  {{- fail (printf "realm file %s not found in the chart" .Values.realmConfig.sourceFile) }}
+  {{- end }}
+  {{ required "realmConfig.fileName is required" .Values.realmConfig.fileName }}: |-
+{{ $content | indent 4 }}
+{{- end }}

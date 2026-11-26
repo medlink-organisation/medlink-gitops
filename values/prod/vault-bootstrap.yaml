@@ -1,0 +1,55 @@
+# Production on EKS: Vault runs on an EC2 instance (medlink-infra), with
+# KMS auto-unseal. It was initialised by the instance itself, so this Job
+# never initialises or unseals it: it only configures it.
+externalVault:
+  enabled: true
+  # terraform output vault_private_ip (medlink-infra)
+  ip: 10.0.0.10
+  port: 8200
+
+vault:
+  addr: http://vault-active:8200
+
+init:
+  enabled: false
+
+unseal:
+  enabled: false
+  cronJob:
+    enabled: false
+
+# Sealed from the SSM parameter /medlink/vault/bootstrap-token (see README).
+token:
+  secretName: vault-bootstrap-token
+  secretKey: token
+
+services:
+  - name: auth-service
+    secretName: auth-service-vault-credentials
+    roleIdKey: AUTH_VAULT_ROLE_ID
+    secretIdKey: AUTH_VAULT_SECRET_ID
+  - name: directory-service
+    # Same key names as gateway-service in the original repo: check directory-service's application.yaml.
+    secretName: directory-service-vault-credentials
+    roleIdKey: GATEWAY_VAULT_ROLE_ID
+    secretIdKey: GATEWAY_VAULT_SECRET_ID
+  - name: gateway-service
+    secretName: gateway-service-vault-credentials
+    roleIdKey: GATEWAY_VAULT_ROLE_ID
+    secretIdKey: GATEWAY_VAULT_SECRET_ID
+  - name: medical-record-service
+    secretName: medical-record-service-vault-credentials
+    roleIdKey: MEDICAL_VAULT_ROLE_ID
+    secretIdKey: MEDICAL_VAULT_SECRET_ID
+  - name: praticien-service
+    secretName: praticien-service-vault-credentials
+    roleIdKey: PRATICIEN_VAULT_ROLE_ID
+    secretIdKey: PRATICIEN_VAULT_SECRET_ID
+  - name: scheduling-service
+    secretName: scheduling-service-vault-credentials
+    roleIdKey: SCHEDULING_VAULT_ROLE_ID
+    secretIdKey: SCHEDULING_VAULT_SECRET_ID
+  - name: workflow-service
+    secretName: workflow-service-vault-credentials
+    roleIdKey: WORKFLOW_VAULT_ROLE_ID
+    secretIdKey: WORKFLOW_VAULT_SECRET_ID

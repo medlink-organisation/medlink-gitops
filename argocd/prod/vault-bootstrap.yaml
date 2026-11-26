@@ -1,0 +1,37 @@
+# Job that initialises (local), unseals (local) and configures Vault:
+# KV v2, AppRole, one policy + role per service, and the
+# <service>-vault-credentials Secrets the Spring services load.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: medlink-vault-bootstrap
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: medlink
+  source:
+    repoURL: https://github.com/medlink-organisation/medlink-gitops.git
+    targetRevision: main
+    path: charts/vault-bootstrap
+    helm:
+      releaseName: vault-bootstrap
+      valueFiles:
+        - ../../values/prod/vault-bootstrap.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: medlink
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+retry:
+  limit: 10
+  backoff:
+    duration: 30s
+    factor: 2
+    maxDuration: 5m
