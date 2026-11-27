@@ -11,7 +11,7 @@ spec:
   description: MedLink cluster add-ons
   sourceRepos:
     - https://traefik.github.io/charts
-    - https://bitnami-labs.github.io/sealed-secrets
+    - https://bitnami.github.io/sealed-secrets
   destinations:
     - namespace: traefik
       server: https://kubernetes.default.svc
