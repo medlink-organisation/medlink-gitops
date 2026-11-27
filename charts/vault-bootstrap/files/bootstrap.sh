@@ -5,9 +5,13 @@
 #   1. wait for Vault
 #   2. initialise it (optional, local only) and store the keys in a Secret
 #   3. unseal every Vault pod (optional)
-#   4. enable KV v2 + AppRole, write one policy and one AppRole per service
-#   5. write <service>-vault-credentials Secrets (role_id / secret_id)
-#   6. copy <service>-vault-seed Secrets into secret/<service> in Vault
+#   4. enable KV v2 and the auth method, write one policy + one role per service:
+#      - auth.method=kubernetes (prod): Kubernetes auth. Each pod logs in with its
+#        own ServiceAccount token; Vault checks it with the EKS TokenReview API.
+#        No credentials are stored anywhere.
+#      - auth.method=approle (local): AppRole, and the Job writes the
+#        <service>-vault-credentials Secrets (role_id / secret_id)
+#   5. copy <service>-vault-seed Secrets into secret/<service> in Vault
 # MODE=unseal (CronJob): only step 3, so Vault comes back after a pod restart.
 #
 # Everything is idempotent: running it again changes nothing that is in place.
@@ -161,12 +165,63 @@ enable_engines() {
     vault_api POST "sys/mounts/${mount}" '{"type":"kv","options":{"version":"2"}}' >/dev/null
   fi
 
-  if vault_api GET sys/auth | jq -e '.data["approle/"] // .["approle/"]' >/dev/null; then
-    log "AppRole auth already enabled"
+  case "$(auth_method)" in
+    approle) enable_auth approle ;;
+    kubernetes) enable_auth "$(cfg '.auth.kubernetes.mount')" kubernetes ;;
+  esac
+}
+
+auth_method() {
+  local method
+  method="$(cfg '.auth.method // "approle"')"
+  [[ "$method" =~ ^(approle|kubernetes)$ ]] || die "auth.method must be approle or kubernetes (got: ${method})"
+  printf '%s' "$method"
+}
+
+# enable_auth <mount> [type]
+enable_auth() {
+  local mount="$1" type="${2:-$1}"
+  if vault_api GET sys/auth | jq -e --arg m "${mount}/" '.data[$m] // .[$m]' >/dev/null; then
+    log "${type} auth already enabled at auth/${mount}"
   else
-    log "enabling AppRole auth"
-    vault_api POST sys/auth/approle '{"type":"approle"}' >/dev/null
+    log "enabling ${type} auth at auth/${mount}"
+    vault_api POST "sys/auth/${mount}" "$(jq -nc --arg t "$type" '{type: $t}')" >/dev/null
   fi
+}
+
+# Kubernetes auth: tell Vault how to reach the EKS API and which token to use
+# for TokenReview calls. Re-written on every run: the EKS endpoint changes
+# each time the cluster is re-created (cluster-down/up).
+configure_kubernetes_auth() {
+  local mount host cm key reviewer_secret ca_file reviewer_jwt deadline
+  mount="$(cfg '.auth.kubernetes.mount')"
+  host="$(cfg '.auth.kubernetes.host // ""')"
+  if [[ -z "$host" ]]; then
+    cm="$(cfg '.auth.kubernetes.hostConfigMap')"
+    key="$(cfg '.auth.kubernetes.hostKey')"
+    host="$(kubectl -n "$NAMESPACE" get configmap "$cm" -o json 2>/dev/null |
+      jq -r --arg k "$key" '.data[$k] // empty')" || true
+    [[ -n "$host" ]] || die "no EKS API endpoint: ConfigMap ${cm} (key ${key}) is missing. medlink-infra/scripts/cluster-up.sh creates it (see the plan)."
+  fi
+
+  ca_file=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+  [[ -s "$ca_file" ]] || die "cluster CA not found at ${ca_file}"
+
+  # The token controller fills the token a few seconds after the Secret is created.
+  reviewer_secret="$(cfg '.auth.kubernetes.reviewerSecret')"
+  deadline=$(( $(date +%s) + $(cfg '.waitTimeoutSeconds') ))
+  until reviewer_jwt="$(secret_value "$reviewer_secret" token)" && [[ -n "$reviewer_jwt" ]]; do
+    (( $(date +%s) > deadline )) && die "no token in Secret ${reviewer_secret} (argocd/prod/vault-auth.yaml)"
+    log "waiting for the token in Secret ${reviewer_secret}..."
+    sleep 5
+  done
+
+  vault_api POST "auth/${mount}/config" "$(jq -nc \
+    --arg host "$host" \
+    --rawfile ca "$ca_file" \
+    --arg jwt "$reviewer_jwt" \
+    '{kubernetes_host: $host, kubernetes_ca_cert: $ca, token_reviewer_jwt: $jwt}')" >/dev/null
+  log "kubernetes auth: Vault validates pod tokens against ${host}"
 }
 
 policy_for() {
@@ -183,14 +238,32 @@ path "${mount}/data/${shared}/*" { capabilities = ["read"] }
 EOF
 }
 
-configure_service() {
-  local svc="$1" secret_name="$2" role_key="$3" secret_key="$4"
-  local mount shared
+write_policy() {
+  local svc="$1" mount shared
   mount="$(cfg '.kv.mount')"
   shared="$(cfg '.kv.sharedPath')"
-
   vault_api PUT "sys/policies/acl/${svc}" \
     "$(jq -nc --arg p "$(policy_for "$mount" "$svc" "$shared")" '{policy: $p}')" >/dev/null
+}
+
+# Kubernetes auth role: only the ServiceAccount <sa> in this namespace can log
+# in as <svc>, and it only gets the <svc> policy.
+configure_kubernetes_role() {
+  local svc="$1" sa="$2" mount
+  mount="$(cfg '.auth.kubernetes.mount')"
+  vault_api POST "auth/${mount}/role/${svc}" "$(jq -nc \
+    --arg sa "$sa" \
+    --arg ns "$NAMESPACE" \
+    --arg p "$svc" \
+    --arg ttl "$(cfg '.auth.kubernetes.tokenTtl')" \
+    --arg max "$(cfg '.auth.kubernetes.tokenMaxTtl')" \
+    '{bound_service_account_names: [$sa], bound_service_account_namespaces: [$ns],
+      token_policies: [$p], token_ttl: $ttl, token_max_ttl: $max}')" >/dev/null
+  log "${svc}: kubernetes role bound to ServiceAccount ${NAMESPACE}/${sa}"
+}
+
+configure_approle() {
+  local svc="$1" secret_name="$2" role_key="$3" secret_key="$4"
 
   vault_api POST "auth/approle/role/${svc}" "$(jq -nc \
     --arg p "$svc" \
@@ -247,14 +320,22 @@ bootstrap() {
   load_token
   enable_engines
 
-  local count i svc
+  local method count i svc
+  method="$(auth_method)"
+  [[ "$method" == "kubernetes" ]] && configure_kubernetes_auth
+
   count="$(cfg '.services | length')"
   for (( i = 0; i < count; i++ )); do
     svc="$(cfg ".services[$i].name")"
-    configure_service "$svc" \
-      "$(cfg ".services[$i].secretName")" \
-      "$(cfg ".services[$i].roleIdKey")" \
-      "$(cfg ".services[$i].secretIdKey")"
+    write_policy "$svc"
+    if [[ "$method" == "kubernetes" ]]; then
+      configure_kubernetes_role "$svc" "$(cfg ".services[$i].serviceAccount // .services[$i].name")"
+    else
+      configure_approle "$svc" \
+        "$(cfg ".services[$i].secretName")" \
+        "$(cfg ".services[$i].roleIdKey")" \
+        "$(cfg ".services[$i].secretIdKey")"
+    fi
     seed_path "${svc}-vault-seed" "$svc"
   done
   seed_path "$(cfg '.kv.sharedPath')-vault-seed" "$(cfg '.kv.sharedPath')"

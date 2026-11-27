@@ -1,7 +1,7 @@
 fullnameOverride: config-service
 replicas: 1
 image:
-  repository: ihab0/config-service
+  repository: medaligd/config-service
   tag: "SET_ME"
 container:
   port: 8899

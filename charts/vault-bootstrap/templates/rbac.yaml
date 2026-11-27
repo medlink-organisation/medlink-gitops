@@ -9,7 +9,8 @@ metadata:
     # Created before the Sync-hook Job (wave 0).
     argocd.argoproj.io/sync-wave: "-1"
 ---
-# Reads the init/token/seed Secrets and writes the *-vault-credentials Secrets.
+# Reads the init/token/seed/reviewer Secrets, writes the *-vault-credentials
+# Secrets (AppRole mode) and reads the EKS endpoint ConfigMap (Kubernetes mode).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -24,6 +25,9 @@ rules:
   - apiGroups: [""]
     resources: ["secrets"]
     verbs: ["get", "list", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

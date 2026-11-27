@@ -1,7 +1,7 @@
 fullnameOverride: scheduling-service
 replicas: 1
 image:
-  repository: ihab0/scheduling-service
+  repository: medaligd/scheduling-service
   # Updated by the CI (local) or the promote workflow (prod).
   tag: "SET_ME"
 container:
@@ -27,6 +27,12 @@ env:
     value: http://discovery-service:8761/eureka
   - name: VAULT_URI
     value: http://vault-active:8200
+  - name: AUTH_GRPC_TARGET
+    value: static://auth-service:9091
+  - name: PRATICIEN_GRPC_TARGET
+    value: static://praticien-service:9092
+  - name: DIRECTORY_SERVICE_URL
+    value: http://directory-service:8060
 # role_id / secret_id written by the vault-bootstrap Job.
 existingSecret: scheduling-service-vault-credentials
 probes:

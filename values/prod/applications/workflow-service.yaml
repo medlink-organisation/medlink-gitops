@@ -1,18 +1,16 @@
 fullnameOverride: workflow-service
 replicas: 1
 image:
-  repository: ihab0/workflow-service
+  repository: medaligd/workflow-service
   # Updated by the CI (local) or the promote workflow (prod).
   tag: "SET_ME"
-# Same HTTP port as scheduling-service (as in the original repo). It is harmless
-# in Kubernetes because each service has its own ClusterIP.
 container:
-  port: 8065
+  port: 8069
   extraPorts:
     - name: grpc
       containerPort: 9094
 service:
-  port: 8065
+  port: 8069
   extraPorts:
     - name: grpc
       port: 9094
@@ -20,7 +18,7 @@ env:
   - name: SPRING_PROFILES_ACTIVE
     value: kube
   - name: SERVER_PORT
-    value: "8065"
+    value: "8069"
   - name: WORKFLOW_GRPC_PORT
     value: "9094"
   - name: CONFIG_SERVICE_URL
@@ -29,14 +27,26 @@ env:
     value: http://discovery-service:8761/eureka
   - name: VAULT_URI
     value: http://vault-active:8200
+  - name: SPRING_CLOUD_VAULT_AUTHENTICATION
+    value: KUBERNETES
+  - name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
+    value: workflow-service
+  - name: KAFKA_BOOTSTRAP_SERVERS
+    value: kafka:9092
+  - name: NOTIFICATION_TOPIC
+    value: notification.commands.v1
   - name: SCHEDULING_GRPC_TARGET
     value: static://scheduling-service:9093
   - name: AUTH_GRPC_TARGET
     value: static://auth-service:9091
   - name: PRATICIEN_GRPC_TARGET
     value: static://praticien-service:9092
-# role_id / secret_id written by the vault-bootstrap Job.
-existingSecret: workflow-service-vault-credentials
+# Vault: Kubernetes auth. The pod logs in with its own ServiceAccount token
+# (Vault role "workflow-service", created by the vault-bootstrap Job), so no
+# credentials Secret is needed. The token must be mounted for that.
+serviceAccount:
+  create: true
+  automount: true
 probes:
   enabled: true
   startup:

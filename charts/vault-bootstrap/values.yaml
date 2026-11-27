@@ -50,15 +50,40 @@ kv:
   # Shared path every service can read (Spring Cloud Vault "application" context).
   sharedPath: application
 
+auth:
+  # How the services log in to Vault:
+  #   approle    - the Job creates one AppRole per service and writes its
+  #                role_id/secret_id into <secretName> (local cluster).
+  #   kubernetes - each pod logs in with its own ServiceAccount token, which
+  #                Vault validates with the cluster's TokenReview API. Nothing
+  #                secret is stored in the cluster (prod / EKS).
+  method: approle
+  kubernetes:
+    mount: kubernetes
+    # API server address as Vault sees it. Empty = read it from the ConfigMap
+    # below (medlink-infra/scripts/cluster-up.sh writes it: the EKS endpoint
+    # changes every time the cluster is re-created).
+    host: ""
+    hostConfigMap: vault-kubernetes-auth
+    hostKey: host
+    # ServiceAccount token Secret Vault uses for TokenReview calls
+    # (argocd/prod/vault-auth.yaml, bound to system:auth-delegator).
+    reviewerSecret: vault-auth-token
+    tokenTtl: 1h
+    tokenMaxTtl: 4h
+
 approle:
   tokenTtl: 1h
   tokenMaxTtl: 4h
 
-# One policy + AppRole per service. The Job writes <secretName> with the
-# role_id/secret_id under the key names the service reads (see application.yaml).
-# A Secret named <name>-vault-seed, if present, is copied to secret/<name>.
+# One policy + one role per service. A Secret named <name>-vault-seed, if
+# present, is copied to secret/<name>.
+#   kubernetes mode: serviceAccount = the pod's ServiceAccount (default: name).
+#   approle mode:    the Job writes <secretName> with the role_id/secret_id
+#                    under the key names the service reads (application.yaml).
 services: []
 #  - name: auth-service
+#    serviceAccount: auth-service
 #    secretName: auth-service-vault-credentials
 #    roleIdKey: AUTH_VAULT_ROLE_ID
 #    secretIdKey: AUTH_VAULT_SECRET_ID

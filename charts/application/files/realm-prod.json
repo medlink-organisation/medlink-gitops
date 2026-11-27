@@ -46,13 +46,13 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "rootUrl": "https://app.medlink.example.com",
+      "rootUrl": "http://localhost:4300",
       "baseUrl": "/",
-      "redirectUris": ["https://app.medlink.example.com/*"],
-      "webOrigins": ["https://app.medlink.example.com"],
+      "redirectUris": ["http://localhost:4300/*"],
+      "webOrigins": ["http://localhost:4300"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "https://app.medlink.example.com/*"
+        "post.logout.redirect.uris": "http://localhost:4300/*"
       },
       "protocolMappers": [
         {

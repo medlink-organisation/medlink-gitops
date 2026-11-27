@@ -1,7 +1,7 @@
 fullnameOverride: praticien-service
 replicas: 1
 image:
-  repository: ihab0/praticien-service
+  repository: medaligd/praticien-service
   # Updated by the CI (local) or the promote workflow (prod).
   tag: "SET_ME"
 container:
@@ -27,8 +27,16 @@ env:
     value: http://discovery-service:8761/eureka
   - name: VAULT_URI
     value: http://vault-active:8200
-# role_id / secret_id written by the vault-bootstrap Job.
-existingSecret: praticien-service-vault-credentials
+  - name: SPRING_CLOUD_VAULT_AUTHENTICATION
+    value: KUBERNETES
+  - name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
+    value: praticien-service
+# Vault: Kubernetes auth. The pod logs in with its own ServiceAccount token
+# (Vault role "praticien-service", created by the vault-bootstrap Job), so no
+# credentials Secret is needed. The token must be mounted for that.
+serviceAccount:
+  create: true
+  automount: true
 probes:
   enabled: true
   startup:

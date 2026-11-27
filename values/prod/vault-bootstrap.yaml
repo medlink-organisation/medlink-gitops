@@ -23,33 +23,27 @@ token:
   secretName: vault-bootstrap-token
   secretKey: token
 
+# Kubernetes auth: every pod logs in to Vault with its own ServiceAccount token.
+# No AppRole, no role_id/secret_id Secrets.
+auth:
+  method: kubernetes
+
+# One policy + one Kubernetes auth role per service. serviceAccount must match
+# the pod's ServiceAccount, i.e. the fullnameOverride in values/prod/applications/.
 services:
   - name: auth-service
-    secretName: auth-service-vault-credentials
-    roleIdKey: AUTH_VAULT_ROLE_ID
-    secretIdKey: AUTH_VAULT_SECRET_ID
+    serviceAccount: auth-service
   - name: directory-service
-    # Same key names as gateway-service in the original repo: check directory-service's application.yaml.
-    secretName: directory-service-vault-credentials
-    roleIdKey: GATEWAY_VAULT_ROLE_ID
-    secretIdKey: GATEWAY_VAULT_SECRET_ID
+    serviceAccount: directory-service
   - name: gateway-service
-    secretName: gateway-service-vault-credentials
-    roleIdKey: GATEWAY_VAULT_ROLE_ID
-    secretIdKey: GATEWAY_VAULT_SECRET_ID
+    serviceAccount: gateway-service
   - name: medical-record-service
-    secretName: medical-record-service-vault-credentials
-    roleIdKey: MEDICAL_VAULT_ROLE_ID
-    secretIdKey: MEDICAL_VAULT_SECRET_ID
+    serviceAccount: medical-record-service
+  - name: notification-service
+    serviceAccount: notification-service
   - name: praticien-service
-    secretName: praticien-service-vault-credentials
-    roleIdKey: PRATICIEN_VAULT_ROLE_ID
-    secretIdKey: PRATICIEN_VAULT_SECRET_ID
+    serviceAccount: praticien-service
   - name: scheduling-service
-    secretName: scheduling-service-vault-credentials
-    roleIdKey: SCHEDULING_VAULT_ROLE_ID
-    secretIdKey: SCHEDULING_VAULT_SECRET_ID
+    serviceAccount: scheduling-service
   - name: workflow-service
-    secretName: workflow-service-vault-credentials
-    roleIdKey: WORKFLOW_VAULT_ROLE_ID
-    secretIdKey: WORKFLOW_VAULT_SECRET_ID
+    serviceAccount: workflow-service

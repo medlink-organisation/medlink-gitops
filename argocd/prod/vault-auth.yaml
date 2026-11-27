@@ -1,0 +1,48 @@
+# Vault Kubernetes auth (Vault runs on the EC2 instance from medlink-infra).
+#
+# Vault validates each pod's ServiceAccount token by calling the EKS
+# TokenReview API with the token below. system:auth-delegator allows exactly
+# that and nothing else. The vault-bootstrap Job gives this token to Vault.
+#
+# Lives in the root app (project "default") because the "medlink" project does
+# not allow cluster-scoped resources such as ClusterRoleBinding.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-auth
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-auth-delegator
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+  - kind: ServiceAccount
+    name: vault-auth
+    namespace: medlink
+---
+# Long-lived token for the ServiceAccount above (token_reviewer_jwt in Vault).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vault-auth-token
+  namespace: medlink
+  annotations:
+    kubernetes.io/service-account.name: vault-auth
+    argocd.argoproj.io/sync-wave: "-3"
+type: kubernetes.io/service-account-token

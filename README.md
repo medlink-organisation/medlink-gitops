@@ -46,7 +46,7 @@ Argo CD Application named after its `fullnameOverride`.
 
 1. A tag `vX.Y.Z` is pushed on `medlink-platform` (one per service) or on `medlink-app`
    (frontend workflow in `medlink-app/.github/workflows/frontend-ci-cd.yml`).
-2. CI builds the image, pushes `ihab0/<service>:X.Y.Z`, then runs SonarQube (backend) and Trivy.
+2. CI builds the image, pushes `medaligd/<service>:X.Y.Z`, then runs SonarQube (backend) and Trivy.
 3. CI commits the new tag to `values/local/applications/<service>.yaml`, and Argo CD deploys it to local.
 4. When it works locally, run **Actions → Promote to prod**. You can promote one service or `all`.
    It opens a PR changing `values/prod/...`, and merging it deploys to prod.
@@ -127,6 +127,12 @@ Two things differ from local:
   private IP (`externalVault.ip` in `values/prod/vault-bootstrap.yaml`, default
   `10.0.0.10`), so the services' `VAULT_URI=http://vault-active:8200` is unchanged.
   The Job only configures Vault, with the token the instance stored in SSM.
+- **Services log in to Vault with Kubernetes auth, not AppRole.** Each pod uses
+  its own ServiceAccount token (`SPRING_CLOUD_VAULT_AUTHENTICATION=KUBERNETES`);
+  Vault checks it with the EKS TokenReview API, using the `vault-auth`
+  ServiceAccount from `argocd/prod/vault-auth.yaml`. The Job reads the EKS
+  endpoint from the `vault-kubernetes-auth` ConfigMap that
+  `medlink-infra/scripts/cluster-up.sh` writes. No role_id/secret_id exists in prod.
 - **Sized for a small budget:** 1 replica per service, no PDB/HPA, Traefik on
   NodePort 30080/30443 instead of a paid load balancer, and a `gp3` default
   StorageClass (`argocd/prod/storageclass-gp3.yaml`), because EKS ships none.
@@ -147,33 +153,35 @@ aws ssm get-parameter --name /medlink/vault/bootstrap-token --with-decryption \
 git add secrets/prod/*.sealed.yaml && git commit -m "chore: prod sealed secrets" && git push
 ```
 
-Reaching the apps: the prod hostnames (`app.`, `api.`, `keycloak.medlink.example.com`)
-must resolve to a node's public IP. For a demo, add them to `/etc/hosts` and browse
-`http://app.medlink.example.com:30080`. Node IPs change when Spot nodes are
-replaced or after a pause, so update the entries. For HTTPS and a stable address,
-switch Traefik to `LoadBalancer` in `argocd/prod/traefik.yaml` (about $18/month)
-and add cert-manager.
+Reaching the apps: prod uses the same addresses as docker compose, through
+three port-forwards, so the application code and images are unchanged:
 
-Hostnames to replace: `*.medlink.example.com` in `values/prod/applications/`
-(frontend, gateway, keycloak, auth-service issuer, gateway CORS) and in
-`charts/application/files/realm-prod.json`.
+```sh
+kubectl -n medlink port-forward svc/medlink-frontend 4300:80     # http://localhost:4300
+kubectl -n medlink port-forward svc/gateway-service 8876:8876    # API (the app calls it)
+kubectl -n medlink port-forward svc/keycloak 8080:8080           # login
+```
+
+Stop docker compose first: it uses the same ports. Browsers treat `localhost`
+as a secure origin, which keycloak-js needs.
+
+A public address needs a real domain and HTTPS (Traefik as `LoadBalancer`,
+about $18/month, plus cert-manager). Then replace the hostnames in
+`values/prod/applications/` (frontend env + ingress, gateway, keycloak,
+auth-service issuer, gateway CORS) and in `charts/application/files/realm-prod.json`.
 
 ## Things to check against the service code
 
-I couldn't open the service repositories, so these come from the original GitOps repo:
-
-- **Vault env names.** directory-service gets `GATEWAY_VAULT_ROLE_ID/SECRET_ID`, and
-  medical-record-service gets `MEDICAL_VAULT_*`. Check their `application.yaml` and
-  change `roleIdKey`/`secretIdKey` in `values/<env>/vault-bootstrap.yaml` if needed.
-- **`DISOVVERY_SERVICE_URL`** in config-service is kept in case the code reads that
-  misspelt name.
+- **Config repo profile.** The services run with `SPRING_PROFILES_ACTIVE=kube`.
+  `medlink-config` must have the matching files (`<service>-kube.yml` or a `kube`
+  section) with Kubernetes host names: `medlink-db`, `kafka`, `keycloak`,
+  `minio`, `clamav`, `config-service`, `discovery-service`.
 - **Service databases.** The PostgreSQL init script only creates the Keycloak database.
   The services' own databases/users must exist, either by extending `initScripts` in
   `values/<env>/stateful/medlink-db.yaml` or through the services themselves.
-- **Angular API URL.** The frontend calls the gateway at a URL baked in at build time.
-  It must be `http://api.medlink.localhost` (local) or your prod API host.
-- **CI branches.** The workflows trigger on `main`. medlink-platform currently has
-  only `dev`, and medlink-app works on `iheb`.
+- **Frontend URLs** are built into the image (`http://localhost:8876` and
+  `http://localhost:8080`), which is why prod is reached through port-forwards.
+- **CI branches.** The workflows trigger on `main` and on `v*.*.*` tags.
 
 ## Changes from the original repo
 

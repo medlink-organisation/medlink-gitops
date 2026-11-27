@@ -25,10 +25,10 @@ services:
     roleIdKey: AUTH_VAULT_ROLE_ID
     secretIdKey: AUTH_VAULT_SECRET_ID
   - name: directory-service
-    # Same key names as gateway-service in the original repo: check directory-service's application.yaml.
+    # directory-service's application.yaml reads DIRECTORY_VAULT_ROLE_ID/SECRET_ID.
     secretName: directory-service-vault-credentials
-    roleIdKey: GATEWAY_VAULT_ROLE_ID
-    secretIdKey: GATEWAY_VAULT_SECRET_ID
+    roleIdKey: DIRECTORY_VAULT_ROLE_ID
+    secretIdKey: DIRECTORY_VAULT_SECRET_ID
   - name: gateway-service
     secretName: gateway-service-vault-credentials
     roleIdKey: GATEWAY_VAULT_ROLE_ID
@@ -37,6 +37,10 @@ services:
     secretName: medical-record-service-vault-credentials
     roleIdKey: MEDICAL_VAULT_ROLE_ID
     secretIdKey: MEDICAL_VAULT_SECRET_ID
+  - name: notification-service
+    secretName: notification-service-vault-credentials
+    roleIdKey: NOTIFICATION_VAULT_ROLE_ID
+    secretIdKey: NOTIFICATION_VAULT_SECRET_ID
   - name: praticien-service
     secretName: praticien-service-vault-credentials
     roleIdKey: PRATICIEN_VAULT_ROLE_ID

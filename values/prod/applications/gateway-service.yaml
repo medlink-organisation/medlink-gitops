@@ -1,7 +1,7 @@
 fullnameOverride: gateway-service
 replicas: 1
 image:
-  repository: ihab0/gateway-service
+  repository: medaligd/gateway-service
   # Updated by the CI (local) or the promote workflow (prod).
   tag: "SET_ME"
 container:
@@ -19,10 +19,18 @@ env:
     value: http://discovery-service:8761/eureka
   - name: VAULT_URI
     value: http://vault-active:8200
+  - name: SPRING_CLOUD_VAULT_AUTHENTICATION
+    value: KUBERNETES
+  - name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
+    value: gateway-service
   - name: CORS_ALLOWED_ORIGINS
-    value: https://app.medlink.example.com
-# role_id / secret_id written by the vault-bootstrap Job.
-existingSecret: gateway-service-vault-credentials
+    value: http://localhost:4300
+# Vault: Kubernetes auth. The pod logs in with its own ServiceAccount token
+# (Vault role "gateway-service", created by the vault-bootstrap Job), so no
+# credentials Secret is needed. The token must be mounted for that.
+serviceAccount:
+  create: true
+  automount: true
 probes:
   enabled: true
   startup:
@@ -39,7 +47,7 @@ ingress:
   enabled: true
   className: traefik
   hosts:
-    - host: api.medlink.example.com
+    - host: api.medlink.localhost
       paths:
         - path: /
           pathType: Prefix

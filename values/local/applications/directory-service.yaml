@@ -1,7 +1,7 @@
 fullnameOverride: directory-service
 replicas: 1
 image:
-  repository: ihab0/directory-service
+  repository: medaligd/directory-service
   # Updated by the CI (local) or the promote workflow (prod).
   tag: "SET_ME"
 container:

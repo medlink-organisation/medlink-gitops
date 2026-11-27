@@ -10,6 +10,12 @@ container:
       containerPort: 9000
 service:
   port: 8080
+  # Port 80 lets pods call the public issuer URL (http://keycloak.localhost)
+  # once CoreDNS rewrites keycloak.localhost to this Service (see README).
+  extraPorts:
+    - name: http-80
+      port: 80
+      targetPort: http
 command:
   - /opt/keycloak/bin/kc.sh
   - start
@@ -27,8 +33,11 @@ env:
     value: "true"
   - name: KC_HTTP_ENABLED
     value: "true"
+  # Same address as docker compose: the browser reaches Keycloak through
+  # "kubectl port-forward svc/keycloak 8080:8080", so tokens carry
+  # iss=http://localhost:8080/realms/medilink, exactly as with compose.
   - name: KC_HOSTNAME
-    value: https://keycloak.medlink.example.com
+    value: http://localhost:8080
   - name: KC_HOSTNAME_STRICT
     value: "false"
   - name: KC_PROXY_HEADERS
@@ -72,7 +81,7 @@ ingress:
   enabled: true
   className: traefik
   hosts:
-    - host: keycloak.medlink.example.com
+    - host: keycloak.localhost
       paths:
         - path: /
           pathType: Prefix

@@ -1,7 +1,7 @@
 fullnameOverride: medlink-frontend
 replicas: 1
 image:
-  repository: ihab0/medlink-frontend
+  repository: medaligd/medlink-frontend
   # Updated by the medlink-app CI (local) or the promote workflow (prod).
   tag: "SET_ME"
 container:

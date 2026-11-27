@@ -1,6 +1,6 @@
-# Job that initialises (local), unseals (local) and configures Vault:
-# KV v2, AppRole, one policy + role per service, and the
-# <service>-vault-credentials Secrets the Spring services load.
+# Job that configures the external Vault (EC2): KV v2, Kubernetes auth, and
+# one policy + one Kubernetes auth role per service. The services log in with
+# their own ServiceAccount token (no AppRole credentials in prod).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

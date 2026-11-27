@@ -19,5 +19,6 @@ data:
     "token" .Values.token
     "kv" .Values.kv
     "approle" .Values.approle
+    "auth" .Values.auth
     "services" .Values.services
   | toPrettyJson | indent 4 }}
