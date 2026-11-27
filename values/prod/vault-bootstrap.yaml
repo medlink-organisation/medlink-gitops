@@ -29,7 +29,8 @@ auth:
   method: kubernetes
 
 # One policy + one Kubernetes auth role per service. serviceAccount must match
-# the pod's ServiceAccount, i.e. the fullnameOverride in values/prod/applications/.
+# the pod's ServiceAccount, i.e. the fullnameOverride in values/prod/applications/,
+# and namespace its namespace (default medlink; gateway-service runs in platform).
 services:
   - name: auth-service
     serviceAccount: auth-service
@@ -37,6 +38,7 @@ services:
     serviceAccount: directory-service
   - name: gateway-service
     serviceAccount: gateway-service
+    namespace: platform
   - name: medical-record-service
     serviceAccount: medical-record-service
   - name: notification-service

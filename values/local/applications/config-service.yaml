@@ -1,7 +1,7 @@
 fullnameOverride: config-service
 replicas: 1
 image:
-  repository: medaligd/config-service
+  repository: medaligdira/config-service
   tag: "SET_ME"
 container:
   port: 8899

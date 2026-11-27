@@ -1,0 +1,112 @@
+# The two MedLink namespaces.
+#   platform - shared infrastructure: PostgreSQL (medlink-db), Kafka, MinIO,
+#              ClamAV, Keycloak, config-service, discovery-service,
+#              gateway-service, pgAdmin
+#   medlink  - business services, the frontend, and the Vault bootstrap
+#
+# The ExternalName Services below are DNS aliases: inside medlink, the short
+# names (medlink-db, kafka, keycloak, config-service, ...) resolve to the
+# Services in platform. So the services' settings (env vars, Vault secrets,
+# the config repo) keep the same host names as with docker compose.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: medlink-db
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  type: ExternalName
+  externalName: medlink-db.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  type: ExternalName
+  externalName: kafka.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  type: ExternalName
+  externalName: minio.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clamav
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  type: ExternalName
+  externalName: clamav.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  type: ExternalName
+  externalName: keycloak.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: config-service
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  type: ExternalName
+  externalName: config-service.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: discovery-service
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  type: ExternalName
+  externalName: discovery-service.platform.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-service
+  namespace: medlink
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  type: ExternalName
+  externalName: gateway-service.platform.svc.cluster.local
+

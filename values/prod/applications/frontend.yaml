@@ -1,7 +1,9 @@
 fullnameOverride: medlink-frontend
+# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+namespace: medlink
 replicas: 1
 image:
-  repository: medaligd/medlink-frontend
+  repository: medaligdira/medlink-frontend
   # Updated by the medlink-app CI (local) or the promote workflow (prod).
   tag: "SET_ME"
 container:

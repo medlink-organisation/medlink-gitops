@@ -246,20 +246,20 @@ write_policy() {
     "$(jq -nc --arg p "$(policy_for "$mount" "$svc" "$shared")" '{policy: $p}')" >/dev/null
 }
 
-# Kubernetes auth role: only the ServiceAccount <sa> in this namespace can log
+# Kubernetes auth role: only the ServiceAccount <sa> in namespace <ns> can log
 # in as <svc>, and it only gets the <svc> policy.
 configure_kubernetes_role() {
-  local svc="$1" sa="$2" mount
+  local svc="$1" sa="$2" ns="$3" mount
   mount="$(cfg '.auth.kubernetes.mount')"
   vault_api POST "auth/${mount}/role/${svc}" "$(jq -nc \
     --arg sa "$sa" \
-    --arg ns "$NAMESPACE" \
+    --arg ns "$ns" \
     --arg p "$svc" \
     --arg ttl "$(cfg '.auth.kubernetes.tokenTtl')" \
     --arg max "$(cfg '.auth.kubernetes.tokenMaxTtl')" \
     '{bound_service_account_names: [$sa], bound_service_account_namespaces: [$ns],
       token_policies: [$p], token_ttl: $ttl, token_max_ttl: $max}')" >/dev/null
-  log "${svc}: kubernetes role bound to ServiceAccount ${NAMESPACE}/${sa}"
+  log "${svc}: kubernetes role bound to ServiceAccount ${ns}/${sa}"
 }
 
 configure_approle() {
@@ -329,7 +329,9 @@ bootstrap() {
     svc="$(cfg ".services[$i].name")"
     write_policy "$svc"
     if [[ "$method" == "kubernetes" ]]; then
-      configure_kubernetes_role "$svc" "$(cfg ".services[$i].serviceAccount // .services[$i].name")"
+      configure_kubernetes_role "$svc" \
+        "$(cfg ".services[$i].serviceAccount // .services[$i].name")" \
+        "$(cfg ".services[$i].namespace // \"$NAMESPACE\"")"
     else
       configure_approle "$svc" \
         "$(cfg ".services[$i].secretName")" \

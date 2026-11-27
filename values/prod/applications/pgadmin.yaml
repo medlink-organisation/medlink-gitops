@@ -1,0 +1,29 @@
+fullnameOverride: pgadmin
+# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+namespace: platform
+replicas: 1
+image:
+  repository: dpage/pgadmin4
+  tag: "9"
+# pgAdmin listens on 80. Reach it with:
+#   kubectl -n platform port-forward svc/pgadmin 5050:80   -> http://localhost:5050
+# Add a server: host medlink-db, port 5432, user postgres.
+container:
+  port: 80
+service:
+  port: 80
+# PGADMIN_DEFAULT_EMAIL / PGADMIN_DEFAULT_PASSWORD (sealed, from the prod env file).
+existingSecret: pgadmin-credentials
+probes:
+  enabled: false
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+# Accept the .local login email (admin@medilink.local), as with docker compose.
+env:
+  - name: PGADMIN_CONFIG_ALLOW_SPECIAL_EMAIL_DOMAINS
+    value: "['local']"

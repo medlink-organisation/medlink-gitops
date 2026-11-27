@@ -1,4 +1,6 @@
 fullnameOverride: minio
+# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+namespace: platform
 replicas: 1
 image:
   repository: docker.io/pgsty/silo

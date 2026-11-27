@@ -1,5 +1,7 @@
 # Single PostgreSQL instance on an EBS gp3 volume. Data is lost on cluster-down.sh.
 fullnameOverride: medlink-db
+# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+namespace: platform
 replicas: 1
 image:
   repository: postgres

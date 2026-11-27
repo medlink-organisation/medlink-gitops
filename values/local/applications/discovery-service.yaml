@@ -2,7 +2,7 @@
 fullnameOverride: discovery-service
 replicas: 1
 image:
-  repository: medaligd/discovery-service
+  repository: medaligdira/discovery-service
   tag: "SET_ME"
 container:
   port: 8761

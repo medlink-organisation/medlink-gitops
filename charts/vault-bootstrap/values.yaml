@@ -78,7 +78,8 @@ approle:
 
 # One policy + one role per service. A Secret named <name>-vault-seed, if
 # present, is copied to secret/<name>.
-#   kubernetes mode: serviceAccount = the pod's ServiceAccount (default: name).
+#   kubernetes mode: serviceAccount = the pod's ServiceAccount (default: name),
+#                    namespace = the pod's namespace (default: this release's).
 #   approle mode:    the Job writes <secretName> with the role_id/secret_id
 #                    under the key names the service reads (application.yaml).
 services: []

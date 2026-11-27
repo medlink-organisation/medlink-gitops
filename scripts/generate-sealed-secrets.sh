@@ -20,7 +20,12 @@ environment="${1:-}"
 env_file="${2:-}"
 certificate="${3:-}"
 seed_dir="${4:-}"
+# Business namespace (Vault bootstrap token, Vault seeds). In prod the shared
+# infrastructure runs in "platform", so its Secrets are sealed for that
+# namespace (a SealedSecret only decrypts in the namespace it was sealed for).
 namespace="medlink"
+platform_namespace="medlink"
+[[ "${1:-}" == "prod" ]] && platform_namespace="platform"
 
 usage() {
   echo "Usage: $0 <local|prod> <env-file> <sealed-secrets-cert.pem> [seed-dir]" >&2
@@ -63,10 +68,10 @@ seal() {
   echo "Generated secrets/$environment/${name}.sealed.yaml"
 }
 
-# seal_secret <secret-name> <key> <ENV_VAR> [<key> <ENV_VAR> ...]
+# seal_secret <namespace> <secret-name> <key> <ENV_VAR> [<key> <ENV_VAR> ...]
 seal_secret() {
-  local name="$1"
-  shift
+  local ns="$1" name="$2"
+  shift 2
   local -a args=()
   local key variable
   while (($#)); do
@@ -79,18 +84,18 @@ seal_secret() {
     args+=("--from-literal=${key}=${!variable}")
   done
   local manifest
-  manifest="$(kubectl create secret generic "$name" --namespace "$namespace" \
+  manifest="$(kubectl create secret generic "$name" --namespace "$ns" \
     --dry-run=client --output=yaml "${args[@]}")"
   seal "$name" <<<"$manifest"
 }
 
-seal_secret config-service-credentials \
+seal_secret "$platform_namespace" config-service-credentials \
   CONFIG_REPOS CONFIG_REPOS \
   GITHUB_WEBHOOK_SECRET GITHUB_WEBHOOK_SECRET
 
 # Keycloak: DB connection, bootstrap admin, and every ${...} placeholder
 # used in charts/application/files/realm-*.json.
-seal_secret keycloak-service-credentials \
+seal_secret "$platform_namespace" keycloak-service-credentials \
   KC_DB_URL_DATABASE KEYCLOAK_DB_NAME \
   KC_DB_USERNAME KEYCLOAK_DB_USER \
   KC_DB_PASSWORD KEYCLOAK_DB_PASSWORD \
@@ -101,19 +106,23 @@ seal_secret keycloak-service-credentials \
   MEDILINK_ADMIN_INITIAL_PASSWORD MEDILINK_ADMIN_INITIAL_PASSWORD \
   GMAIL_APP_PASSWORD GMAIL_APP_PASSWORD
 
-seal_secret medlink-db-credentials \
+seal_secret "$platform_namespace" medlink-db-credentials \
   POSTGRES_PASSWORD POSTGRES_ADMIN_PASSWORD \
   KEYCLOAK_DB_NAME KEYCLOAK_DB_NAME \
   KEYCLOAK_DB_USER KEYCLOAK_DB_USER \
   KEYCLOAK_DB_PASSWORD KEYCLOAK_DB_PASSWORD
 
-seal_secret minio-credentials \
+seal_secret "$platform_namespace" minio-credentials \
   MINIO_ROOT_USER MINIO_ROOT_USER \
   MINIO_ROOT_PASSWORD MINIO_ROOT_PASSWORD
 
 # Prod only: limited token the vault-bootstrap Job uses to configure Vault.
 if [[ "$environment" == "prod" ]]; then
-  seal_secret vault-bootstrap-token token VAULT_BOOTSTRAP_TOKEN
+  seal_secret "$namespace" vault-bootstrap-token token VAULT_BOOTSTRAP_TOKEN
+  # pgAdmin login (prod only, values/prod/applications/pgadmin.yaml).
+  seal_secret "$platform_namespace" pgadmin-credentials \
+    PGADMIN_DEFAULT_EMAIL PGADMIN_DEFAULT_EMAIL \
+    PGADMIN_DEFAULT_PASSWORD PGADMIN_DEFAULT_PASSWORD
 fi
 
 # Optional Vault seeds: <seed-dir>/<name>.env -> Secret <name>-vault-seed.

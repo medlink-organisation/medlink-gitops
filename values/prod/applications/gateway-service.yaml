@@ -1,7 +1,9 @@
 fullnameOverride: gateway-service
+# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+namespace: platform
 replicas: 1
 image:
-  repository: medaligd/gateway-service
+  repository: medaligdira/gateway-service
   # Updated by the CI (local) or the promote workflow (prod).
   tag: "SET_ME"
 container:
@@ -18,7 +20,8 @@ env:
   - name: DISCOVERY_SERVICE_URL
     value: http://discovery-service:8761/eureka
   - name: VAULT_URI
-    value: http://vault-active:8200
+    # vault-active (the Service in front of the Vault EC2) is in the medlink namespace.
+    value: http://vault-active.medlink.svc.cluster.local:8200
   - name: SPRING_CLOUD_VAULT_AUTHENTICATION
     value: KUBERNETES
   - name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE

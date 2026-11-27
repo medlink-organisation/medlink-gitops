@@ -121,6 +121,14 @@ kubectl apply -f /tmp/coredns.yaml && kubectl -n kube-system rollout restart dep
 `prod` targets the EKS cluster created by the **medlink-infra** Terraform repo.
 Two things differ from local:
 
+- **Two namespaces in prod.** `platform` holds the shared infrastructure
+  (PostgreSQL, Kafka, MinIO, ClamAV, Keycloak, config-service,
+  discovery-service, gateway-service, pgAdmin); `medlink` holds the business
+  services, the frontend and the Vault bootstrap. Each file in `values/prod/`
+  starts with `namespace:`, which the ApplicationSets read.
+  `argocd/prod/namespaces.yaml` creates both namespaces and DNS aliases
+  (ExternalName Services) so short names like `medlink-db`, `kafka` or
+  `keycloak` still work from `medlink`.
 - **Vault runs on an EC2 instance, not in the cluster.** It uses KMS
   auto-unseal and initialises itself on first boot. The `vault-bootstrap` chart
   creates a `vault-active` Service + EndpointSlice pointing at the instance's
@@ -158,8 +166,9 @@ three port-forwards, so the application code and images are unchanged:
 
 ```sh
 kubectl -n medlink port-forward svc/medlink-frontend 4300:80     # http://localhost:4300
-kubectl -n medlink port-forward svc/gateway-service 8876:8876    # API (the app calls it)
-kubectl -n medlink port-forward svc/keycloak 8080:8080           # login
+kubectl -n platform port-forward svc/gateway-service 8876:8876   # API (the app calls it)
+kubectl -n platform port-forward svc/keycloak 8080:8080          # login
+kubectl -n platform port-forward svc/pgadmin 5050:80             # pgAdmin
 ```
 
 Stop docker compose first: it uses the same ports. Browsers treat `localhost`

@@ -38,7 +38,8 @@ spec:
             - '../../values/prod/applications/{{ .path.filename }}'
       destination:
         server: https://kubernetes.default.svc
-        namespace: medlink
+        # "namespace:" at the top of each values file: platform or medlink.
+        namespace: '{{ .namespace }}'
       syncPolicy:
         automated:
           prune: true

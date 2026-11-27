@@ -59,7 +59,7 @@ jobs:
             [[ -f "$prod_file" ]] || { echo "Missing $prod_file"; exit 1; }
             repo="$(yq '.image.repository' "$local_file")"
             # Only promote images built by the MedLink CI.
-            [[ "$repo" == medaligd/* ]] || continue
+            [[ "$repo" == medaligdira/* ]] || continue
 
             tag="${VERSION:-$(yq '.image.tag' "$local_file")}"
             if [[ "$tag" == "SET_ME" || -z "$tag" ]]; then

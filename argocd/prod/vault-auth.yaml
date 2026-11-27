@@ -7,13 +7,6 @@
 # Lives in the root app (project "default") because the "medlink" project does
 # not allow cluster-scoped resources such as ClusterRoleBinding.
 apiVersion: v1
-kind: Namespace
-metadata:
-  name: medlink
-  annotations:
-    argocd.argoproj.io/sync-wave: "-3"
----
-apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: vault-auth

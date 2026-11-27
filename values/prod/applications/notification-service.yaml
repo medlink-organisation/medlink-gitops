@@ -1,7 +1,9 @@
 fullnameOverride: notification-service
+# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+namespace: medlink
 replicas: 1
 image:
-  repository: medaligd/notification-service
+  repository: medaligdira/notification-service
   # Updated by the CI (local) or the promote workflow (prod).
   tag: "SET_ME"
 # Port from the notification-service Dockerfile (EXPOSE 8070) and the compose

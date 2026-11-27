@@ -24,8 +24,11 @@ spec:
     - group: '*'
       kind: '*'
 ---
-# MedLink workloads. Everything lands in the medlink namespace and only
-# namespaced resources are allowed (plus the Namespace itself).
+# MedLink workloads, in two namespaces:
+#   platform - shared infrastructure (PostgreSQL, Kafka, MinIO, ClamAV,
+#              Keycloak, config, discovery, gateway, pgAdmin)
+#   medlink  - business services and the frontend
+# Only namespaced resources are allowed (plus the Namespace itself).
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
@@ -39,6 +42,8 @@ spec:
     - https://github.com/medlink-organisation/medlink-gitops.git
   destinations:
     - namespace: medlink
+      server: https://kubernetes.default.svc
+    - namespace: platform
       server: https://kubernetes.default.svc
   clusterResourceWhitelist:
     - group: ''

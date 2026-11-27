@@ -1,7 +1,9 @@
 fullnameOverride: config-service
+# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+namespace: platform
 replicas: 1
 image:
-  repository: medaligd/config-service
+  repository: medaligdira/config-service
   tag: "SET_ME"
 container:
   port: 8899
