@@ -34,7 +34,7 @@ spec:
             maxUnavailable: 1
             maxSurge: 0
         additionalArguments:
-          - --certificatesresolvers.le.acme.email=YOUR_EMAIL
+          - --certificatesresolvers.le.acme.email=you@example.com
           - --certificatesresolvers.le.acme.storage=/data/acme.json
           - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
         service:
