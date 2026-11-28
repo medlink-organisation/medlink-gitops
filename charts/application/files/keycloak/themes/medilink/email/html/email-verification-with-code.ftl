@@ -6,16 +6,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 
-<body style="margin:0;padding:30px 12px;background:#f1f5f9;font-family:Arial,sans-serif;">
+<body style="margin:0;padding:30px 12px;background:#f6f8fc;font-family:Inter,Arial,sans-serif;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
     <tr>
       <td align="center">
         <table role="presentation" width="480" cellpadding="0" cellspacing="0"
-               style="max-width:100%;background:#ffffff;border-radius:16px;overflow:hidden;">
+               style="max-width:100%;background:#ffffff;border:1px solid #dbe4f0;border-radius:16px;overflow:hidden;box-shadow:0 10px 28px rgba(15,42,58,.09);">
 
           <tr>
-            <td style="background:#1765d1;padding:30px;text-align:center;color:white;">
-              <h1 style="margin:0;font-size:30px;">MedLink</h1>
+            <td style="background:linear-gradient(135deg,#2563eb,#1e40af);padding:30px;text-align:center;color:white;">
+              <h1 style="margin:0;font-size:30px;font-weight:800;letter-spacing:-1px;">M+ MedLink</h1>
               <p style="margin:8px 0 0;font-size:13px;">
                 Votre santé, notre priorité
               </p>
@@ -24,7 +24,7 @@
 
           <tr>
             <td style="padding:32px 28px;">
-              <h2 style="color:#17243d;font-size:22px;">
+              <h2 style="color:#172554;font-size:22px;">
                 Vérifiez votre adresse e-mail
               </h2>
 
@@ -35,9 +35,9 @@
               </p>
 
               <div style="background:#eff6ff;padding:24px;
-                          text-align:center;border-radius:12px;margin:24px 0;">
+                          text-align:center;border:1px solid #dbeafe;border-radius:12px;margin:24px 0;">
                 <span style="font-size:34px;font-weight:bold;
-                             letter-spacing:6px;color:#1765d1;">
+                             letter-spacing:6px;color:#2563eb;">
                   ${code}
                 </span>
               </div>

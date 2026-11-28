@@ -1,25 +1,28 @@
-/* MedLink — expérience patient premium */
+/* MedLink — design system partagé avec l'application Angular */
 :root {
-  --navy-950: #071c2b;
-  --navy-900: #0a2638;
-  --navy-800: #10384c;
-  --teal-600: #087f7a;
-  --teal-500: #11a39b;
-  --mint-300: #79ddd1;
-  --mint-100: #dff7f3;
-  --cloud: #f4f8f8;
+  --navy-950: #172554;
+  --navy-900: #1e3a8a;
+  --navy-800: #1e40af;
+  --teal-600: #2563eb;
+  --teal-500: #3b82f6;
+  --mint-300: #93c5fd;
+  --mint-100: #dbeafe;
+  --cloud: #f6f8fc;
   --white: #ffffff;
-  --ink: #102d3c;
-  --muted: #627780;
-  --line: #d9e5e6;
-  --danger: #b42318;
-  --danger-bg: #fff0ee;
-  --success: #087443;
+  --ink: #172554;
+  --muted: #64748b;
+  --line: #dbe4f0;
+  --line-strong: #bfcee3;
+  --danger: #b4232f;
+  --danger-bg: #fff0f1;
+  --success: #18794e;
   --success-bg: #eaf8f0;
-  --warning: #a84f09;
-  --warning-bg: #fff5df;
-  --font-body: "Aptos", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Iowan Old Style", "Baskerville", "Times New Roman", serif;
+  --warning: #9a6700;
+  --warning-bg: #fff7df;
+  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: var(--font-body);
+  --radius-md: 12px;
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, .24);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -52,9 +55,9 @@ body {
   padding: clamp(32px, 4vw, 64px) clamp(36px, 5.2vw, 82px) 38px;
   color: var(--white);
   background:
-    radial-gradient(circle at 76% 58%, rgba(20, 174, 164, .25), transparent 26%),
-    radial-gradient(circle at 6% 90%, rgba(79, 211, 197, .11), transparent 30%),
-    linear-gradient(145deg, var(--navy-950) 0%, var(--navy-900) 58%, #0b3344 100%);
+    radial-gradient(circle at 76% 58%, rgba(96, 165, 250, .28), transparent 27%),
+    radial-gradient(circle at 6% 90%, rgba(147, 197, 253, .13), transparent 30%),
+    linear-gradient(145deg, #172554 0%, #1e3a8a 58%, #1e40af 100%);
 }
 
 .brand::before,
@@ -69,7 +72,14 @@ body {
 .brand::after { width: 760px; height: 760px; right: -380px; top: 8%; }
 
 .brand-topline { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.brand-logo { display: block; width: auto; height: 42px; }
+.brand-logo { display: inline-flex; align-items: center; gap: 12px; color: #fff; }
+.brand-mark { position: relative; display: inline-grid; width: 42px; height: 42px; place-items: center; border: 1px solid rgba(255,255,255,.28); border-radius: 13px; background: linear-gradient(145deg, #3b82f6, #1d4ed8); box-shadow: 0 9px 22px rgba(15, 23, 42, .28); }
+.brand-mark strong { font-size: 19px; font-weight: 850; letter-spacing: -.09em; line-height: 1; transform: translateX(-1px); }
+.brand-mark i { position: absolute; top: -6px; right: -6px; display: grid; width: 20px; height: 20px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #60a5fa; color: #fff; font-size: 13px; font-style: normal; font-weight: 900; line-height: 1; }
+.brand-name { display: flex; flex-direction: column; }
+.brand-name > strong { font-size: 23px; font-weight: 800; letter-spacing: -.055em; line-height: 1; }
+.brand-name > strong span { color: #93c5fd; }
+.brand-name small { margin-top: 5px; color: rgba(255,255,255,.58); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 
 .secure-pill {
   display: inline-flex;
@@ -101,11 +111,11 @@ body {
   margin: 0 0 24px;
   font-family: var(--font-display);
   font-size: clamp(42px, 5.1vw, 72px);
-  font-weight: 400;
-  line-height: .98;
+  font-weight: 780;
+  line-height: 1.02;
   letter-spacing: -.04em;
 }
-.brand h2 em { color: var(--mint-300); font-weight: 400; }
+.brand h2 em { color: var(--mint-300); font-style: normal; font-weight: 780; }
 .brand-copy p {
   max-width: 48ch;
   margin: 0;
@@ -149,7 +159,7 @@ body {
   justify-content: center;
   min-width: 0;
   padding: 100px clamp(40px, 7vw, 112px) 62px;
-  background: linear-gradient(155deg, #fff 0%, #fbfdfd 60%, #eff7f6 100%);
+  background: linear-gradient(155deg, #fff 0%, #fbfcff 60%, #eff6ff 100%);
 }
 .panel-top { position: absolute; top: 38px; right: clamp(40px, 5vw, 78px); display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
 .panel-top strong { color: var(--ink); font-weight: 650; }
@@ -161,7 +171,7 @@ body {
   color: var(--navy-900);
   font-family: var(--font-display);
   font-size: clamp(34px, 3.2vw, 46px);
-  font-weight: 400;
+  font-weight: 780;
   line-height: 1.1;
   letter-spacing: -.025em;
 }
@@ -169,7 +179,7 @@ body {
 
 label { display: block; margin: 0 0 8px; color: var(--ink); font-size: 14px; font-weight: 650; }
 .field { margin-bottom: 20px; }
-input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"] {
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select, textarea, .auth-input {
   width: 100%;
   height: 54px;
   margin: 0 0 18px;
@@ -177,16 +187,16 @@ input[type="text"], input[type="email"], input[type="password"], input[type="tel
   color: var(--ink);
   background: rgba(255, 255, 255, .9);
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: var(--radius-md);
   box-shadow: 0 1px 2px rgba(7, 28, 43, .025);
   font: inherit;
   transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
 }
 .field input { margin-bottom: 0; }
-input::placeholder { color: #9aabb2; }
-input:hover { border-color: #a9c4c5; background: var(--white); }
-input:focus-visible { outline: 0; border-color: var(--teal-500); background: var(--white); box-shadow: 0 0 0 4px rgba(17, 163, 155, .12); }
-input[aria-invalid="true"] { border-color: var(--danger); }
+input::placeholder, textarea::placeholder { color: #94a3b8; }
+input:hover, select:hover, textarea:hover { border-color: var(--line-strong); background: var(--white); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 0; border-color: var(--teal-600); background: var(--white); box-shadow: var(--focus-ring); }
+input[aria-invalid="true"], .field-invalid input { border-color: var(--danger); }
 .field-error { display: block; margin-top: 7px; color: var(--danger); font-size: 14px; }
 
 .password { position: relative; }
@@ -213,22 +223,22 @@ input[aria-invalid="true"] { border-color: var(--danger); }
 .check { display: flex; align-items: center; gap: 9px; margin: 0; color: var(--muted); font-weight: 400; }
 .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--teal-600); }
 
-button, input[type="submit"] {
+button, input[type="submit"], .auth-button {
   width: 100%;
   height: 54px;
   color: var(--white);
-  background: linear-gradient(135deg, var(--teal-600), #096c72);
+  background: linear-gradient(135deg, var(--teal-600), var(--navy-800));
   border: 0;
   border-radius: 11px;
-  box-shadow: 0 12px 24px rgba(8, 127, 122, .18);
+  box-shadow: 0 12px 24px rgba(37, 99, 235, .18);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
   transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
-button:hover, input[type="submit"]:hover { filter: brightness(.94); box-shadow: 0 15px 28px rgba(8, 127, 122, .24); transform: translateY(-1px); }
+button:hover, input[type="submit"]:hover, .auth-button:hover { filter: brightness(.96); box-shadow: 0 15px 28px rgba(37, 99, 235, .24); transform: translateY(-1px); }
 button:active, input[type="submit"]:active { transform: translateY(0); }
-button:focus-visible, input[type="submit"]:focus-visible, a:focus-visible { outline: 3px solid rgba(17, 163, 155, .32); outline-offset: 3px; }
+button:focus-visible, input[type="submit"]:focus-visible, a:focus-visible { outline: 3px solid rgba(37, 99, 235, .3); outline-offset: 3px; }
 button:disabled { opacity: .6; cursor: not-allowed; transform: none; }
 a { color: var(--teal-600); font-weight: 600; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--navy-900); }
@@ -244,6 +254,30 @@ a:hover { color: var(--navy-900); }
 .locales a[aria-current="true"] { color: var(--ink); font-weight: 700; text-decoration: none; }
 .legal { width: min(100%, 450px); margin: 46px auto 0; color: #94a5ab; font-size: 12px; }
 
+/* Pages héritées : inscription, OTP, nouveau mot de passe et actions requises. */
+.auth-form, #kc-register-form, #kc-passwd-update-form, #kc-totp-settings-form, #kc-otp-login-form, #kc-verify-email-code-form { display: grid; gap: 2px; }
+.auth-label { display: block; margin-bottom: 8px; }
+.auth-input-wrap { width: 100%; }
+.auth-actions, #kc-form-buttons { display: flex; gap: 12px; margin-top: 8px; }
+.auth-button-block { width: 100%; }
+.auth-button-secondary { color: var(--navy-800); background: var(--white); border: 1px solid var(--line-strong); box-shadow: none; }
+.auth-button-secondary:hover { color: var(--navy-950); background: var(--cloud); box-shadow: none; }
+.instruction, #kc-info-message, #kc-registration, #kc-social-providers, .subtitle, .login-pf-settings { color: var(--muted); font-size: 14px; line-height: 1.65; }
+.instruction { margin: 0 0 22px; }
+.required, .required-fields { color: var(--danger); }
+.password-criteria, #kc-password-policy, .card ul { color: var(--muted); font-size: 13px; line-height: 1.65; }
+.card ul { padding-inline-start: 20px; }
+.card p:first-child { margin-top: 0; }
+.card form + form { margin-top: 12px; }
+#kc-select-try-another-way-form a { display: block; margin-top: 20px; text-align: center; }
+#kc-form-options { margin: 4px 0; }
+#kc-code, #email_code { font-variant-numeric: tabular-nums; }
+#email_code { font-size: 22px; font-weight: 800; letter-spacing: .18em; text-align: center; }
+.locales { flex-wrap: wrap; }
+[dir="rtl"] .panel-top { right: auto; left: clamp(40px, 5vw, 78px); }
+[dir="rtl"] .brand-copy, [dir="rtl"] .card, [dir="rtl"] .legal { text-align: right; }
+[dir="rtl"] .confirmed { margin-right: auto; margin-left: 0; }
+
 @media (max-width: 1080px) {
   .shell { grid-template-columns: minmax(420px, 45%) 1fr; }
   .brand { padding-inline: 42px; }
@@ -257,7 +291,8 @@ a:hover { color: var(--navy-900); }
   .shell { display: block; min-height: 100vh; }
   .brand { min-height: auto; padding: 24px; border-radius: 0 0 24px 24px; }
   .brand-topline { width: 100%; }
-  .brand-logo { height: 36px; }
+  .brand-mark { width: 38px; height: 38px; }
+  .brand-name > strong { font-size: 21px; }
   .secure-pill { padding: 6px 10px; }
   .brand-copy, .appointment-card, .trust-row { display: none; }
   .panel { min-height: calc(100vh - 84px); justify-content: flex-start; padding: 70px 24px 30px; }
