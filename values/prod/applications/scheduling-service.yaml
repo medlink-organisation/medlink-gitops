@@ -21,6 +21,8 @@ env:
     value: dev
   - name: SERVER_PORT
     value: "8065"
+  - name: GRPC_SERVER_PORT
+    value: "9093"
   - name: SCHEDULING_GRPC_PORT
     value: "9093"
   - name: CONFIG_SERVICE_URL

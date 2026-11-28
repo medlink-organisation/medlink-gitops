@@ -21,6 +21,12 @@ env:
     value: dev
   - name: SERVER_PORT
     value: "8061"
+  - name: AUTH_GRPC_PORT
+    value: "9091"
+  - name: PRATICIEN_GRPC_HOST
+    value: praticien-service
+  - name: PRATICIEN_GRPC_PORT
+    value: "9092"
   - name: CONFIG_SERVICE_URL
     value: http://config-service:8899
   - name: DISCOVERY_SERVICE_URL

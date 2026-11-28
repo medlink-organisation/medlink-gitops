@@ -12,6 +12,8 @@ service:
 env:
   - name: SERVER_PORT
     value: "8899"
+  - name: KAFKA_BOOTSTRAP_SERVERS
+    value: kafka:9092
   - name: DISCOVERY_SERVICE_URL
     value: http://discovery-service:8761/eureka
   # Misspelt name kept from the original repo in case config-service's

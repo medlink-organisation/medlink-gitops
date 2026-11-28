@@ -21,6 +21,8 @@ env:
     value: dev
   - name: SERVER_PORT
     value: "8064"
+  - name: GRPC_SERVER_PORT
+    value: "9092"
   - name: PRATICIEN_GRPC_PORT
     value: "9092"
   - name: CONFIG_SERVICE_URL
