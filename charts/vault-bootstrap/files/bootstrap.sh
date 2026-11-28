@@ -231,6 +231,10 @@ policy_for() {
   cat <<EOF
 path "${mount}/data/${svc}" { capabilities = ["read"] }
 path "${mount}/data/${svc}/*" { capabilities = ["read"] }
+# The services import vault:///secret/data/<svc> with KV v2, so Spring reads
+# the logical path data/<svc> (API: secret/data/data/<svc>), as with compose.
+path "${mount}/data/data/${svc}" { capabilities = ["read"] }
+path "${mount}/data/data/${svc}/*" { capabilities = ["read"] }
 path "${mount}/metadata/${svc}" { capabilities = ["read", "list"] }
 path "${mount}/metadata/${svc}/*" { capabilities = ["read", "list"] }
 path "${mount}/data/${shared}" { capabilities = ["read"] }
