@@ -13,9 +13,6 @@ service:
 env:
   - name: SPRING_PROFILES_ACTIVE
     value: dev
-  # TEMPORARY: let Hibernate create the tables first (V3 needs "clinique")
-  - name: SPRING_FLYWAY_ENABLED
-    value: "false"
   - name: SERVER_PORT
     value: "8060"
   - name: CONFIG_SERVICE_URL
