@@ -8,11 +8,22 @@ image:
   tag: "1.0.3"
 container:
   port: 8066
+  extraPorts:
+    - name: grpc
+      containerPort: 9094
 service:
   port: 8066
+  extraPorts:
+    - name: grpc
+      port: 9094
 env:
   - name: SPRING_PROFILES_ACTIVE
     value: dev
+  - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_COMPONENTS
+    value: always
+  # gRPC server (config repo: spring.grpc.server.port: ${GRPC_SERVER_PORT})
+  - name: GRPC_SERVER_PORT
+    value: "9094"
   - name: SERVER_PORT
     value: "8066"
   - name: CONFIG_SERVICE_URL
@@ -39,8 +50,14 @@ serviceAccount:
   automount: true
 probes:
   enabled: true
+  # Only /actuator/health is public in this service (SecurityConfig).
   startup:
-    failureThreshold: 60
+    path: /actuator/health
+    failureThreshold: 90
+  readiness:
+    path: /actuator/health
+  liveness:
+    path: /actuator/health
 resources:
   requests:
     cpu: 100m
