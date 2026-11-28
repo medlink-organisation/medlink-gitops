@@ -15,6 +15,8 @@ service:
 env:
   - name: SPRING_PROFILES_ACTIVE
     value: dev
+  - name: MANAGEMENT_HEALTH_MAIL_ENABLED
+    value: "false"
   - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_COMPONENTS
     value: always
   - name: SERVER_PORT
