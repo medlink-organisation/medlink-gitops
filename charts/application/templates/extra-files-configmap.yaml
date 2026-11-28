@@ -1,0 +1,26 @@
+{{- /*
+extraFiles: files shipped inside this chart (under files/), put in a ConfigMap
+and mounted as a directory. Used for Keycloak's providers and themes, so the
+stock Keycloak image is used without building a custom one.
+ConfigMap keys cannot contain "/", so each path is encoded as a key and mapped
+back to its relative path in the volume's items (see deployment.yaml).
+A ConfigMap holds at most 1 MiB (base64 adds a third): keep these files small.
+*/ -}}
+{{- range $f := .Values.extraFiles }}
+{{- $files := $.Files.Glob $f.glob }}
+{{- if not $files }}
+{{- fail (printf "extraFiles %s: no file matches %s in the chart" $f.name $f.glob) }}
+{{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "service.fullname" $ }}-{{ $f.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "service.labels" $ | nindent 4 }}
+binaryData:
+  {{- range $path, $_ := $files }}
+  {{ regexReplaceAll "[^-._a-zA-Z0-9]" (trimPrefix $f.stripPrefix $path) "__" }}: {{ $.Files.Get $path | b64enc }}
+  {{- end }}
+{{- end }}

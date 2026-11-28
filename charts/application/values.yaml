@@ -61,7 +61,10 @@ probes:
   # Named container port the probes hit (http, or an extraPorts name).
   port: http
   startup:
-    path: /actuator/health
+    # Liveness group: "the app is up". /actuator/health would also include
+    # every dependency (mail, Kafka, ...), and one of them being DOWN would get
+    # the pod killed during startup.
+    path: /actuator/health/liveness
     initialDelaySeconds: 15
     periodSeconds: 5
     timeoutSeconds: 3
@@ -77,7 +80,7 @@ probes:
     initialDelaySeconds: 10
     periodSeconds: 10
     timeoutSeconds: 3
-    failureThreshold: 3
+    failureThreshold: 6
 
 serviceAccount:
   create: true
@@ -111,3 +114,11 @@ realmConfig: {}
 nodeSelector: {}
 tolerations: []
 affinity: {}
+
+# Files shipped in this chart (under files/), mounted as a read-only directory
+# through a ConfigMap (max 1 MiB in total). Example: Keycloak providers/themes.
+#   - name: keycloak-themes                     # ConfigMap <fullname>-<name>
+#     glob: files/keycloak/themes/**            # files to include
+#     stripPrefix: files/keycloak/themes/       # removed from each path
+#     mountPath: /opt/keycloak/themes           # directory in the container
+extraFiles: []

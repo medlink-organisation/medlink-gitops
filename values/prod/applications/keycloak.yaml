@@ -48,8 +48,20 @@ env:
 # (MEDILINK_SPRING_CLIENT_SECRET, MEDILINK_ADMIN_*, GMAIL_APP_PASSWORD).
 existingSecret: keycloak-service-credentials
 realmConfig:
-  fileName: realm-prod.json
-  sourceFile: files/realm-prod.json
+  # Same realm file as docker compose (keycloak/medilink-realm.json).
+  fileName: medilink-realm.json
+  sourceFile: files/medilink-realm.json
+# Same providers and themes as docker compose (keycloak/providers, keycloak/themes),
+# mounted into the stock image. Copies live in charts/application/files/keycloak/.
+extraFiles:
+  - name: providers
+    glob: files/keycloak/providers/*.jar
+    stripPrefix: files/keycloak/providers/
+    mountPath: /opt/keycloak/providers
+  - name: themes
+    glob: files/keycloak/themes/**
+    stripPrefix: files/keycloak/themes/
+    mountPath: /opt/keycloak/themes
 resources:
   requests:
     cpu: 250m

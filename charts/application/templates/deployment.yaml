@@ -23,6 +23,15 @@ spec:
         {{- if .Values.realmConfig }}
         checksum/realm: {{ .Files.Get .Values.realmConfig.sourceFile | sha256sum }}
         {{- end }}
+        {{- if .Values.extraFiles }}
+        {{- $sums := "" }}
+        {{- range $f := .Values.extraFiles }}
+        {{- range $path, $_ := $.Files.Glob $f.glob }}
+        {{- $sums = print $sums $path ($.Files.Get $path | sha256sum) }}
+        {{- end }}
+        {{- end }}
+        checksum/extra-files: {{ $sums | sha256sum }}
+        {{- end }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -135,16 +144,35 @@ spec:
             timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
             failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
           {{- end }}
-          {{- if .Values.realmConfig }}
+          {{- if or .Values.realmConfig .Values.extraFiles }}
           volumeMounts:
+            {{- if .Values.realmConfig }}
             - name: realm-import
               mountPath: /opt/keycloak/data/import/{{ .Values.realmConfig.fileName }}
               subPath: {{ .Values.realmConfig.fileName }}
               readOnly: true
+            {{- end }}
+            {{- range $f := .Values.extraFiles }}
+            - name: extra-{{ $f.name }}
+              mountPath: {{ $f.mountPath }}
+              readOnly: true
+            {{- end }}
           {{- end }}
-      {{- if .Values.realmConfig }}
+      {{- if or .Values.realmConfig .Values.extraFiles }}
       volumes:
+        {{- if .Values.realmConfig }}
         - name: realm-import
           configMap:
             name: {{ include "service.fullname" . }}-realm
+        {{- end }}
+        {{- range $f := .Values.extraFiles }}
+        - name: extra-{{ $f.name }}
+          configMap:
+            name: {{ include "service.fullname" $ }}-{{ $f.name }}
+            items:
+              {{- range $path, $_ := $.Files.Glob $f.glob }}
+              - key: {{ regexReplaceAll "[^-._a-zA-Z0-9]" (trimPrefix $f.stripPrefix $path) "__" }}
+                path: {{ trimPrefix $f.stripPrefix $path }}
+              {{- end }}
+        {{- end }}
       {{- end }}
