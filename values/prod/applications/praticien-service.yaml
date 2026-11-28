@@ -18,7 +18,7 @@ service:
       port: 9092
 env:
   - name: SPRING_PROFILES_ACTIVE
-    value: kube
+    value: dev
   - name: SERVER_PORT
     value: "8064"
   - name: PRATICIEN_GRPC_PORT

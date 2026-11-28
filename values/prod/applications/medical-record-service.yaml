@@ -12,7 +12,7 @@ service:
   port: 8066
 env:
   - name: SPRING_PROFILES_ACTIVE
-    value: kube
+    value: dev
   - name: SERVER_PORT
     value: "8066"
   - name: CONFIG_SERVICE_URL
