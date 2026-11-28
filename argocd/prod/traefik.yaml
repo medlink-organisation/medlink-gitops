@@ -25,7 +25,9 @@ spec:
         deployment:
           replicas: 1
         service:
-          type: NodePort
+          # Chart >= 40: Kubernetes syntax (service.type alone is ignored -> LoadBalancer)
+          spec:
+            type: NodePort
         ports:
           web:
             nodePort: 30080
