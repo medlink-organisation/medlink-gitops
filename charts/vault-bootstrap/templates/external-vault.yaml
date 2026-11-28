@@ -1,8 +1,33 @@
 {{- if .Values.externalVault.enabled }}
 # Vault runs outside the cluster (EC2 instance from medlink-infra). This
-# selector-less Service + EndpointSlice gives it the same in-cluster name as
-# the Helm-installed Vault (vault-active), so VAULT_URI=http://vault-active:8200
-# works unchanged in every service.
+# Service gives it the same in-cluster name as a Helm-installed Vault
+# (vault-active), so VAULT_URI=http://vault-active:8200 works in every service.
+#
+# With externalVault.hostname (the instance's private DNS name), the Service is
+# an ExternalName: a DNS alias, which Argo CD manages like any Service.
+# Without it, a selector-less Service + EndpointSlice on externalVault.ip is
+# rendered; note that Argo CD ignores EndpointSlices by default
+# (resource.exclusions), so that variant needs the EndpointSlice applied by hand.
+{{- if .Values.externalVault.hostname }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.externalVault.serviceName }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+    # Switching an existing ClusterIP Service to ExternalName needs a replace.
+    argocd.argoproj.io/sync-options: Replace=true
+spec:
+  type: ExternalName
+  externalName: {{ .Values.externalVault.hostname }}
+  ports:
+    - name: http
+      port: {{ .Values.externalVault.port }}
+      protocol: TCP
+{{- else }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -38,7 +63,8 @@ ports:
     protocol: TCP
 endpoints:
   - addresses:
-      - {{ required "externalVault.ip is required (terraform output vault_private_ip)" .Values.externalVault.ip | quote }}
+      - {{ required "externalVault.ip or externalVault.hostname is required" .Values.externalVault.ip | quote }}
     conditions:
       ready: true
+{{- end }}
 {{- end }}
