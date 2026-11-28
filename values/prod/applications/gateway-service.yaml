@@ -27,7 +27,7 @@ env:
   - name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
     value: gateway-service
   - name: CORS_ALLOWED_ORIGINS
-    value: http://localhost:4300
+    value: http://localhost:4300,https://medlink.34-242-152-203.sslip.io
 # Vault: Kubernetes auth. The pod logs in with its own ServiceAccount token
 # (Vault role "gateway-service", created by the vault-bootstrap Job), so no
 # credentials Secret is needed. The token must be mounted for that.
@@ -49,8 +49,15 @@ resources:
 ingress:
   enabled: true
   className: traefik
+  # Public test: HTTPS with a Let's Encrypt certificate
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls.certresolver: le
+  tls:
+    - hosts:
+        - api.34-242-152-203.sslip.io
   hosts:
-    - host: api.medlink.localhost
+    - host: api.34-242-152-203.sslip.io
       paths:
         - path: /
           pathType: Prefix

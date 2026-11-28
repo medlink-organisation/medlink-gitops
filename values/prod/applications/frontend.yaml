@@ -40,8 +40,21 @@ probes:
 ingress:
   enabled: true
   className: traefik
+  # Public test: HTTPS with a Let's Encrypt certificate
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls.certresolver: le
+  tls:
+    - hosts:
+        - medlink.34-242-152-203.sslip.io
   hosts:
-    - host: medlink.localhost
+    - host: medlink.34-242-152-203.sslip.io
       paths:
         - path: /
           pathType: Prefix
+# Public test: nginx config from charts/application/files/frontend/
+extraFiles:
+  - name: nginx
+    glob: files/frontend/default.conf
+    stripPrefix: files/frontend/
+    mountPath: /etc/nginx/conf.d

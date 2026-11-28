@@ -38,8 +38,6 @@ env:
   # Same address as docker compose: the browser reaches Keycloak through
   # "kubectl port-forward svc/keycloak 8080:8080", so tokens carry
   # iss=http://localhost:8080/realms/medilink, exactly as with compose.
-  - name: KC_HOSTNAME
-    value: http://localhost:8080
   - name: KC_HOSTNAME_STRICT
     value: "false"
   - name: KC_PROXY_HEADERS
@@ -94,8 +92,15 @@ probes:
 ingress:
   enabled: true
   className: traefik
+  # Public test: HTTPS with a Let's Encrypt certificate
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls.certresolver: le
+  tls:
+    - hosts:
+        - keycloak.34-242-152-203.sslip.io
   hosts:
-    - host: keycloak.localhost
+    - host: keycloak.34-242-152-203.sslip.io
       paths:
         - path: /
           pathType: Prefix
