@@ -5,7 +5,7 @@ replicas: 1
 image:
   repository: medaligdira/auth-service
   # Updated by the CI (local) or the promote workflow (prod).
-  tag: "1.0.2"
+  tag: "1.0.3"
 container:
   port: 8061
   extraPorts:

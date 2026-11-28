@@ -5,7 +5,7 @@ replicas: 1
 image:
   repository: medaligdira/notification-service
   # Updated by the CI (local) or the promote workflow (prod).
-  tag: "1.0.0"
+  tag: "1.0.3"
 # Port from the notification-service Dockerfile (EXPOSE 8070) and the compose
 # healthcheck. (The compose "8059:8059" mapping does not match it.)
 container:
