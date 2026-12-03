@@ -40,7 +40,11 @@ env:
 # credentials Secret is needed. The token must be mounted for that.
 serviceAccount:
   create: true
-  automount: true
+  name: praticien-service
+  automount: false
+vault:
+  enabled: true
+  role: praticien-service
 probes:
   enabled: true
   startup:

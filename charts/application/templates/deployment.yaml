@@ -5,24 +5,31 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "service.labels" . | nindent 4 }}
+
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicas }}
   {{- end }}
+
   revisionHistoryLimit: 3
+
   selector:
     matchLabels:
       {{- include "service.selectorLabels" . | nindent 6 }}
-  template:
+
+    template:
     metadata:
       labels:
         {{- include "service.selectorLabels" . | nindent 8 }}
+
       annotations:
-        # Roll the pods when non-secret configuration changes.
-        checksum/config: {{ toJson .Values.env | sha256sum }}
-        {{- if .Values.realmConfig }}
-        checksum/realm: {{ .Files.Get .Values.realmConfig.sourceFile | sha256sum }}
+        checksum/config: {{ toJson .Values.env | sha256sum | quote }}
+
+        {{- if .Values.realmConfig.enabled }}
+        {{- $realmFile := .Values.realmConfig.sourceFile }}
+        checksum/realm: {{ .Files.Get $realmFile | sha256sum | quote }}
         {{- end }}
+
         {{- if .Values.extraFiles }}
         {{- $sums := "" }}
         {{- range $f := .Values.extraFiles }}
@@ -30,61 +37,83 @@ spec:
         {{- $sums = print $sums $path ($.Files.Get $path | sha256sum) }}
         {{- end }}
         {{- end }}
-        checksum/extra-files: {{ $sums | sha256sum }}
+        checksum/extra-files: {{ $sums | sha256sum | quote }}
         {{- end }}
+
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+
     spec:
+
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+
       serviceAccountName: {{ include "service.serviceAccountName" . }}
+
       automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+
       {{- with .Values.tolerations }}
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+
       {{- with .Values.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+
       containers:
+
         - name: {{ include "service.fullname" . }}
+
           image: {{ include "service.image" . | quote }}
+
           imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+
           {{- with .Values.containerSecurityContext }}
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+
           {{- with .Values.command }}
           command:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+
           {{- with .Values.args }}
           args:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+
           {{- with .Values.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+
+          # ConfigMaps and existing Kubernetes Secrets
           {{- if or .Values.env .Values.existingSecret .Values.secretEnv .Values.extraSecrets }}
           envFrom:
+
             {{- if .Values.env }}
             - configMapRef:
                 name: {{ include "service.fullname" . }}-config
             {{- end }}
+
             {{- if .Values.existingSecret }}
             - secretRef:
                 name: {{ .Values.existingSecret }}
@@ -92,87 +121,169 @@ spec:
             - secretRef:
                 name: {{ include "service.fullname" . }}-secret
             {{- end }}
+
             {{- range .Values.extraSecrets }}
             - secretRef:
                 name: {{ . }}
             {{- end }}
+
           {{- end }}
+
+          # Environment variables
           env:
+
             - name: POD_NAME
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
+
+            # Vault Kubernetes Authentication
+            {{- if .Values.vault.enabled }}
+
+            - name: VAULT_ROLE
+              value: {{ required "vault.role is required when Vault is enabled" .Values.vault.role | quote }}
+
+            {{- end }}
+
+            # Individual keys from an existing Kubernetes Secret
             {{- range .Values.existingSecretEnv }}
+
             - name: {{ .name }}
               valueFrom:
                 secretKeyRef:
                   name: {{ required "existingSecretEnv needs existingSecret" $.Values.existingSecret }}
                   key: {{ .key }}
+
             {{- end }}
+
+          # Container ports
           ports:
+
             - name: http
               containerPort: {{ required "container.port is required" .Values.container.port }}
               protocol: TCP
+
             {{- range .Values.container.extraPorts }}
+
             - name: {{ .name }}
               containerPort: {{ .containerPort }}
               protocol: {{ .protocol | default "TCP" }}
+
             {{- end }}
+
+          # Health probes
           {{- if .Values.probes.enabled }}
+
           startupProbe:
             httpGet:
               path: {{ .Values.probes.startup.path }}
               port: {{ .Values.probes.port | default "http" }}
+
             initialDelaySeconds: {{ .Values.probes.startup.initialDelaySeconds }}
             periodSeconds: {{ .Values.probes.startup.periodSeconds }}
             timeoutSeconds: {{ .Values.probes.startup.timeoutSeconds }}
             failureThreshold: {{ .Values.probes.startup.failureThreshold }}
+
           readinessProbe:
             httpGet:
               path: {{ .Values.probes.readiness.path }}
               port: {{ .Values.probes.port | default "http" }}
+
             initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
             periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
             timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
             failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+
           livenessProbe:
             httpGet:
               path: {{ .Values.probes.liveness.path }}
               port: {{ .Values.probes.port | default "http" }}
+
             initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
             periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
             timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
             failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+
           {{- end }}
-          {{- if or .Values.realmConfig .Values.extraFiles }}
+
+          # Container volume mounts
+          {{- if or .Values.realmConfig.enabled .Values.extraFiles .Values.vault.enabled }}
+
           volumeMounts:
-            {{- if .Values.realmConfig }}
+
+            # Vault projected JWT
+            {{- if .Values.vault.enabled }}
+
+            - name: vault-token
+              mountPath: /var/run/secrets/vault
+              readOnly: true
+
+            {{- end }}
+
+            # Keycloak Realm
+            {{- if .Values.realmConfig.enabled }}
+
             - name: realm-import
-              mountPath: /opt/keycloak/data/import/{{ .Values.realmConfig.fileName }}
-              subPath: {{ .Values.realmConfig.fileName }}
+              mountPath: {{ printf "/opt/keycloak/data/import/%s" (required "realmConfig.fileName is required" .Values.realmConfig.fileName) | quote }}
+              subPath: {{ .Values.realmConfig.fileName | quote }}
               readOnly: true
+
             {{- end }}
+
+            # Additional files
             {{- range $f := .Values.extraFiles }}
+
             - name: extra-{{ $f.name }}
-              mountPath: {{ $f.mountPath }}
+              mountPath: {{ $f.mountPath | quote }}
               readOnly: true
+
             {{- end }}
+
           {{- end }}
-      {{- if or .Values.realmConfig .Values.extraFiles }}
+
+      # Pod volumes
+      {{- if or .Values.realmConfig.enabled .Values.extraFiles .Values.vault.enabled }}
+
       volumes:
-        {{- if .Values.realmConfig }}
+
+        # Kubernetes ServiceAccount token dedicated to Vault
+        {{- if .Values.vault.enabled }}
+
+        - name: vault-token
+          projected:
+            sources:
+
+              - serviceAccountToken:
+                  audience: {{ required "vault.audience is required" .Values.vault.audience | quote }}
+                  expirationSeconds: {{ required "vault.tokenExpirationSeconds is required" .Values.vault.tokenExpirationSeconds }}
+                  path: token
+
+        {{- end }}
+
+        # Keycloak Realm ConfigMap
+        {{- if .Values.realmConfig.enabled }}
+
         - name: realm-import
           configMap:
             name: {{ include "service.fullname" . }}-realm
+
         {{- end }}
+
+        # Additional configuration files
         {{- range $f := .Values.extraFiles }}
+
         - name: extra-{{ $f.name }}
           configMap:
             name: {{ include "service.fullname" $ }}-{{ $f.name }}
             items:
+
               {{- range $path, $_ := $.Files.Glob $f.glob }}
+
               - key: {{ regexReplaceAll "[^-._a-zA-Z0-9]" (trimPrefix $f.stripPrefix $path) "__" }}
-                path: {{ trimPrefix $f.stripPrefix $path }}
+                path: {{ trimPrefix $f.stripPrefix $path | quote }}
+
               {{- end }}
+
         {{- end }}
+
       {{- end }}

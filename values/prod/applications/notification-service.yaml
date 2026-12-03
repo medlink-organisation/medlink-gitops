@@ -42,7 +42,11 @@ env:
 # credentials Secret is needed. The token must be mounted for that.
 serviceAccount:
   create: true
-  automount: true
+  name: notification-service
+  automount: false
+vault:
+  enabled: true
+  role: notification-service
 probes:
   enabled: true
   # Only /actuator/health is public in this service (SecurityConfig).

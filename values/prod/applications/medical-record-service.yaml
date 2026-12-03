@@ -47,7 +47,11 @@ env:
 # credentials Secret is needed. The token must be mounted for that.
 serviceAccount:
   create: true
-  automount: true
+  name: medical-record-service
+  automount: false
+vault:
+  enabled: true
+  role: medical-record-service
 probes:
   enabled: true
   # Only /actuator/health is public in this service (SecurityConfig).

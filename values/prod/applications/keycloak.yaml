@@ -46,6 +46,7 @@ env:
 # (MEDILINK_SPRING_CLIENT_SECRET, MEDILINK_ADMIN_*, GMAIL_APP_PASSWORD).
 existingSecret: keycloak-service-credentials
 realmConfig:
+  enabled: true
   # Same realm file as docker compose (keycloak/medilink-realm.json).
   fileName: medilink-realm.json
   sourceFile: files/medilink-realm.json

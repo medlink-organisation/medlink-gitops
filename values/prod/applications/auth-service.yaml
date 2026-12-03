@@ -48,7 +48,11 @@ env:
 # credentials Secret is needed. The token must be mounted for that.
 serviceAccount:
   create: true
-  automount: true
+  name: auth-service
+  automount: false
+vault:
+  enabled: true
+  role: auth-service
 probes:
   enabled: true
   startup:

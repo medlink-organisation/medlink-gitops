@@ -35,7 +35,11 @@ env:
 # credentials Secret is needed. The token must be mounted for that.
 serviceAccount:
   create: true
-  automount: true
+  name: gateway-service
+  automount: false
+vault:
+  enabled: true
+  role: gateway-service
 probes:
   enabled: true
   startup:

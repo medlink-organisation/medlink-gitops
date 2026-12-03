@@ -48,7 +48,11 @@ env:
 # credentials Secret is needed. The token must be mounted for that.
 serviceAccount:
   create: true
-  automount: true
+  name: workflow-service
+  automount: false
+vault:
+  enabled: true
+  role: workflow-service
 probes:
   enabled: true
   startup:

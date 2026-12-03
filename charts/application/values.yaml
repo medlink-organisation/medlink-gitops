@@ -106,10 +106,13 @@ ingress:
   tls: []
 
 # Keycloak realm import. sourceFile is relative to the chart root.
-# realmConfig:
-#   fileName: realm-local.json
-#   sourceFile: files/realm-local.json
-realmConfig: {}
+realmConfig:
+  enabled: false
+  fileName: ""
+  sourceFile: ""
+
+extraFiles: []
+
 
 nodeSelector: {}
 tolerations: []
@@ -121,4 +124,8 @@ affinity: {}
 #     glob: files/keycloak/themes/**            # files to include
 #     stripPrefix: files/keycloak/themes/       # removed from each path
 #     mountPath: /opt/keycloak/themes           # directory in the container
-extraFiles: []
+vault:
+  enabled: false
+  role: ""
+  audience: vault
+  tokenExpirationSeconds: 3600

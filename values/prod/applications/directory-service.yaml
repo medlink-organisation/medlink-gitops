@@ -30,7 +30,11 @@ env:
 # credentials Secret is needed. The token must be mounted for that.
 serviceAccount:
   create: true
-  automount: true
+  name: directory-service
+  automount: false
+vault:
+  enabled: true
+  role: directory-service
 probes:
   enabled: true
   startup:
