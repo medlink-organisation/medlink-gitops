@@ -9,56 +9,40 @@ container:
 service:
   port: 8876
 env:
-  - name: SERVER_PORT
-    value: '8876'
-  - name: DISCOVERY_SERVICE_URL
-    value: http://discovery-service:8761/eureka
-  - name: APP_SECURITY_CORS_ALLOWED_ORIGINS
-    value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
-  - name: CORS_ALLOWED_ORIGINS
-    value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
-  - name: SPRING_PROFILES_ACTIVE
-    value: prod
-  - name: SPRING_CLOUD_VAULT_ENABLED
-    value: 'true'
-  - name: SPRING_CLOUD_VAULT_AUTHENTICATION
-    value: KUBERNETES
-  - name: SPRING_CLOUD_VAULT_URI
-    value: https://10.0.0.10:8200
-  - name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
-    value: gateway-service
-  - name: SPRING_CLOUD_VAULT_KUBERNETES_KUBERNETESPATH
-    value: kubernetes
-  - name: SPRING_CLOUD_VAULT_KUBERNETES_SERVICEACCOUNTTOKENFILE
-    value: /var/run/secrets/vault/token
-  - name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORE
-    value: file:/etc/vault/tls/ca.crt
-  - name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORETYPE
-    value: PEM
-  - name: SPRING_CLOUD_VAULT_FAILFAST
-    value: 'true'
-  - name: SPRING_CLOUD_VAULT_REACTIVE_ENABLED
-    value: 'false'
-  - name: CONFIG_SERVICE_URL
-    value: http://config-service.platform.svc.cluster.local:8899
-  - name: SPRING_CLOUD_VAULT_CONFIG_LIFECYCLE_ENABLED
-    value: 'false'
-  - name: SPRING_CLOUD_VAULT_SESSION_LIFECYCLE_ENABLED
-    value: 'true'
-  - name: SPRING_CONFIG_IMPORT
-    value: optional:configserver:http://config-service.platform.svc.cluster.local:8899,vault://
-  - name: SPRING_CLOUD_VAULT_KV_ENABLED
-    value: 'true'
-  - name: SPRING_CLOUD_VAULT_KV_BACKEND
-    value: secret
-  - name: SPRING_CLOUD_VAULT_KV_BACKENDVERSION
-    value: '2'
-  - name: SPRING_CLOUD_VAULT_KV_APPLICATIONNAME
-    value: gateway-service
-  - name: SPRING_CLOUD_VAULT_KV_DEFAULTCONTEXT
-    value: gateway-service
-  - name: SPRING_CLOUD_VAULT_KV_PROFILES
-    value: ''
+- name: SERVER_PORT
+  value: '8876'
+- name: DISCOVERY_SERVICE_URL
+  value: http://discovery-service:8761/eureka
+- name: APP_SECURITY_CORS_ALLOWED_ORIGINS
+  value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
+- name: CORS_ALLOWED_ORIGINS
+  value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
+- name: SPRING_PROFILES_ACTIVE
+  value: prod
+- name: SPRING_CLOUD_VAULT_ENABLED
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_AUTHENTICATION
+  value: KUBERNETES
+- name: SPRING_CLOUD_VAULT_URI
+  value: https://10.0.0.10:8200
+- name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
+  value: gateway-service
+- name: SPRING_CLOUD_VAULT_KUBERNETES_KUBERNETESPATH
+  value: kubernetes
+- name: SPRING_CLOUD_VAULT_KUBERNETES_SERVICEACCOUNTTOKENFILE
+  value: /var/run/secrets/vault/token
+- name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORE
+  value: file:/etc/vault/tls/ca.crt
+- name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORETYPE
+  value: PEM
+- name: SPRING_CLOUD_VAULT_FAILFAST
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_REACTIVE_ENABLED
+  value: 'false'
+- name: CONFIG_SERVICE_URL
+  value: http://config-service.platform.svc.cluster.local:8899
+- name: SPRING_CLOUD_VAULT_SESSION_LIFECYCLE_ENABLED
+  value: 'true'
 serviceAccount:
   create: true
   name: gateway-service
@@ -91,10 +75,10 @@ ingress:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls.certresolver: le
   tls:
-    - hosts:
-        - api.34-246-198-61.sslip.io
+  - hosts:
+    - api.34-246-198-61.sslip.io
   hosts:
-    - host: api.34-246-198-61.sslip.io
-      paths:
-        - path: /
-          pathType: Prefix
+  - host: api.34-246-198-61.sslip.io
+    paths:
+    - path: /
+      pathType: Prefix
