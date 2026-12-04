@@ -110,3 +110,11 @@ spec:
   type: ExternalName
   externalName: gateway-service.platform.svc.cluster.local
 
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: traefik
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
