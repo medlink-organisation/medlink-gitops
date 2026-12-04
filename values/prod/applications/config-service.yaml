@@ -22,16 +22,16 @@ env:
     value: "https://github.com/medlink-organisation/config-repos.git"
 
   - name: KAFKA_BOOTSTRAP_SERVERS
-    value: kafka:9092
+    value: kafka.platform.svc.cluster.local:9092
 
   - name: DISCOVERY_SERVICE_URL
-    value: http://discovery-service:8761/eureka
+    value: http://discovery-service.platform.svc.cluster.local:8761/eureka
 
   - name: DISOVVERY_SERVICE_URL
-    value: http://discovery-service:8761/eureka
+    value: http://discovery-service.platform.svc.cluster.local:8761/eureka
 
   - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_BROKERS
-    value: kafka:9092
+    value: kafka.platform.svc.cluster.local:9092
 
 # GITHUB_WEBHOOK_SECRET provided by Vault Bootstrap.
 existingSecret: config-service-credentials
