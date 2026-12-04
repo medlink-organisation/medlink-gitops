@@ -46,9 +46,9 @@ ingress:
     traefik.ingress.kubernetes.io/router.tls.certresolver: le
   tls:
     - hosts:
-        - medlink.34-242-152-203.sslip.io
+        - medlink.34-246-198-61.sslip.io
   hosts:
-    - host: medlink.34-242-152-203.sslip.io
+    - host: medlink.34-246-198-61.sslip.io
       paths:
         - path: /
           pathType: Prefix

@@ -20,9 +20,9 @@ env:
   - name: DISCOVERY_SERVICE_URL
     value: http://discovery-service:8761/eureka
   - name: APP_SECURITY_CORS_ALLOWED_ORIGINS
-    value: http://localhost:4300,https://medlink.34-242-152-203.sslip.io
+    value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
   - name: CORS_ALLOWED_ORIGINS
-    value: http://localhost:4300,https://medlink.34-242-152-203.sslip.io
+    value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
 serviceAccount:
   create: true
   name: gateway-service
@@ -58,9 +58,9 @@ ingress:
     traefik.ingress.kubernetes.io/router.tls.certresolver: le
   tls:
     - hosts:
-        - api.34-242-152-203.sslip.io
+        - api.34-246-198-61.sslip.io
   hosts:
-    - host: api.34-242-152-203.sslip.io
+    - host: api.34-246-198-61.sslip.io
       paths:
         - path: /
           pathType: Prefix

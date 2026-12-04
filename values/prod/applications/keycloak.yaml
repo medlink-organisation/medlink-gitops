@@ -99,9 +99,9 @@ ingress:
     traefik.ingress.kubernetes.io/router.tls.certresolver: le
   tls:
     - hosts:
-        - keycloak.34-242-152-203.sslip.io
+        - keycloak.34-246-198-61.sslip.io
   hosts:
-    - host: keycloak.34-242-152-203.sslip.io
+    - host: keycloak.34-246-198-61.sslip.io
       paths:
         - path: /
           pathType: Prefix
