@@ -1,36 +1,56 @@
 fullnameOverride: notification-service
-# Kubernetes namespace (read by the ApplicationSet, not by the chart).
 namespace: medlink
 replicas: 1
 image:
   repository: medaligdira/notification-service
-  # Updated by the CI (local) or the promote workflow (prod).
-  tag: "1.0.7"
-# Port from the notification-service Dockerfile (EXPOSE 8070) and the compose
-# healthcheck. (The compose "8059:8059" mapping does not match it.)
+  tag: 1.0.7
 container:
   port: 8070
 service:
   port: 8070
 env:
-  - name: SPRING_PROFILES_ACTIVE
-    value: dev
-  - name: MANAGEMENT_HEALTH_MAIL_ENABLED
-    value: "false"
-  - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_COMPONENTS
-    value: always
-  - name: SERVER_PORT
-    value: "8070"
-  - name: CONFIG_SERVICE_URL
-    value: http://config-service:8899
-  - name: DISCOVERY_SERVICE_URL
-    value: http://discovery-service:8761/eureka
-  - name: KAFKA_BOOTSTRAP_SERVERS
-    value: kafka:9092
-  - name: NOTIFICATION_TOPIC
-    value: notification.commands.v1
-  - name: NOTIFICATION_DLQ_TOPIC
-    value: notification.commands.v1.dlq
+- name: SPRING_CLOUD_VAULT_ENABLED
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_AUTHENTICATION
+  value: KUBERNETES
+- name: SPRING_CLOUD_VAULT_URI
+  value: https://10.0.0.10:8200
+- name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
+  value: notification-service
+- name: SPRING_CLOUD_VAULT_KUBERNETES_KUBERNETESPATH
+  value: kubernetes
+- name: SPRING_CLOUD_VAULT_KUBERNETES_SERVICEACCOUNTTOKENFILE
+  value: /var/run/secrets/vault/token
+- name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORE
+  value: file:/etc/vault/tls/ca.crt
+- name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORETYPE
+  value: PEM
+- name: SPRING_CLOUD_VAULT_FAILFAST
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_REACTIVE_ENABLED
+  value: 'false'
+- name: SPRING_CLOUD_VAULT_SESSION_LIFECYCLE_ENABLED
+  value: 'true'
+- name: SPRING_PROFILES_ACTIVE
+  value: prod
+- name: SERVER_PORT
+  value: '8070'
+- name: CONFIG_SERVICE_URL
+  value: http://config-service.platform.svc.cluster.local:8899
+- name: DISCOVERY_SERVICE_URL
+  value: http://discovery-service.platform.svc.cluster.local:8761/eureka
+- name: KAFKA_BOOTSTRAP_SERVERS
+  value: kafka.platform.svc.cluster.local:9092
+- name: SPRING_CLOUD_STREAM_KAFKA_BINDER_BROKERS
+  value: kafka.platform.svc.cluster.local:9092
+- name: NOTIFICATION_TOPIC
+  value: notification.commands.v1
+- name: NOTIFICATION_DLQ_TOPIC
+  value: notification.commands.v1.dlq
+- name: MANAGEMENT_HEALTH_MAIL_ENABLED
+  value: 'false'
+- name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_COMPONENTS
+  value: never
 serviceAccount:
   create: true
   name: notification-service
@@ -40,14 +60,13 @@ vault:
   role: notification-service
   audience: vault
   tokenExpirationSeconds: 3600
-  address: "https://10.0.0.10:8200"
+  address: https://10.0.0.10:8200
   tls:
     enabled: true
     configMapName: vault-ca
     mountPath: /etc/vault/tls
 probes:
   enabled: true
-  # Only /actuator/health is public in this service (SecurityConfig).
   startup:
     path: /actuator/health
     failureThreshold: 90
@@ -60,5 +79,5 @@ resources:
     cpu: 100m
     memory: 384Mi
   limits:
-    cpu: "1"
+    cpu: '1'
     memory: 768Mi
