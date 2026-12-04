@@ -1,52 +1,135 @@
-# Single PostgreSQL instance on an EBS gp3 volume. Data is lost on cluster-down.sh.
+# Shared PostgreSQL instance backed by AWS EBS gp3.
 fullnameOverride: medlink-db
-# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+
 namespace: platform
+
 replicas: 1
+
 image:
   repository: postgres
   tag: 17-alpine
   pullPolicy: IfNotPresent
+
 container:
   port: 5432
   portName: postgres
   args:
     - "-c"
     - "max_connections=200"
+
 service:
   enabled: true
   port: 5432
+
 configMap:
   enabled: true
   data:
     POSTGRES_USER: postgres
     PGDATA: /var/lib/postgresql/data/pgdata
+
 secret:
   create: false
   existingSecret: medlink-db-credentials
+
 initScripts:
   enabled: true
   data:
-    01-init-keycloak-db.sh: |
+    01-init-databases.sh: |
       #!/bin/sh
       set -eu
-      psql --username "$POSTGRES_USER" --dbname postgres \
-        --set=ON_ERROR_STOP=1 \
-        --set=db_name="$KEYCLOAK_DB_NAME" \
-        --set=db_user="$KEYCLOAK_DB_USER" \
-        --set=db_password="$KEYCLOAK_DB_PASSWORD" <<'SQL'
-      SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'db_user', :'db_password')
-      WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'db_user') \gexec
-      SELECT format('CREATE DATABASE %I OWNER %I', :'db_name', :'db_user')
-      WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'db_name') \gexec
+
+      create_database() {
+        db_name="$1"
+        db_user="$2"
+        db_password="$3"
+
+        echo "Initializing database: $db_name"
+
+        psql --username "$POSTGRES_USER" \
+          --dbname postgres \
+          --set=ON_ERROR_STOP=1 \
+          --set=db_name="$db_name" \
+          --set=db_user="$db_user" \
+          --set=db_password="$db_password" <<'SQL'
+
+      SELECT format(
+        'CREATE ROLE %I LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD %L',
+        :'db_user',
+        :'db_password'
+      )
+      WHERE NOT EXISTS (
+        SELECT FROM pg_roles WHERE rolname = :'db_user'
+      ) \gexec
+
+      SELECT format(
+        'CREATE DATABASE %I OWNER %I',
+        :'db_name',
+        :'db_user'
+      )
+      WHERE NOT EXISTS (
+        SELECT FROM pg_database WHERE datname = :'db_name'
+      ) \gexec
+
+      SELECT format(
+        'REVOKE ALL ON DATABASE %I FROM PUBLIC',
+        :'db_name'
+      ) \gexec
+
+      SELECT format(
+        'GRANT CONNECT ON DATABASE %I TO %I',
+        :'db_name',
+        :'db_user'
+      ) \gexec
       SQL
+
+        echo "Database initialized: $db_name"
+      }
+
+      create_database \
+        "$KEYCLOAK_DB_NAME" \
+        "$KEYCLOAK_DB_USER" \
+        "$KEYCLOAK_DB_PASSWORD"
+
+      create_database \
+        "$DIRECTORY_DB_NAME" \
+        "$DIRECTORY_DB_USER" \
+        "$DIRECTORY_DB_PASSWORD"
+
+      create_database \
+        "$PRATICIEN_DB_NAME" \
+        "$PRATICIEN_DB_USER" \
+        "$PRATICIEN_DB_PASSWORD"
+
+      create_database \
+        "$SCHEDULING_DB_NAME" \
+        "$SCHEDULING_DB_USER" \
+        "$SCHEDULING_DB_PASSWORD"
+
+      create_database \
+        "$MEDICAL_DB_NAME" \
+        "$MEDICAL_DB_USER" \
+        "$MEDICAL_DB_PASSWORD"
+
+      create_database \
+        "$NOTIFICATION_DB_NAME" \
+        "$NOTIFICATION_DB_USER" \
+        "$NOTIFICATION_DB_PASSWORD"
+
+      create_database \
+        "$WORKFLOW_DB_NAME" \
+        "$WORKFLOW_DB_USER" \
+        "$WORKFLOW_DB_PASSWORD"
+
+      echo "All MedLink databases initialized successfully."
+
 persistence:
   enabled: true
   mountPath: /var/lib/postgresql/data
   size: 10Gi
-  storageClassName: ""
+  storageClassName: gp3
   accessModes:
     - ReadWriteOnce
+
 resources:
   requests:
     cpu: 250m
@@ -54,13 +137,21 @@ resources:
   limits:
     cpu: "1"
     memory: 2Gi
+
 readinessProbe:
   exec:
-    command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d postgres"]
+    command:
+      - sh
+      - -c
+      - pg_isready -U "$POSTGRES_USER" -d postgres -h 127.0.0.1
   initialDelaySeconds: 10
   periodSeconds: 5
+
 livenessProbe:
   exec:
-    command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d postgres"]
+    command:
+      - sh
+      - -c
+      - pg_isready -U "$POSTGRES_USER" -d postgres -h 127.0.0.1
   initialDelaySeconds: 30
   periodSeconds: 10

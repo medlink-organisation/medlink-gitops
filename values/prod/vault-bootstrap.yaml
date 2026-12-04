@@ -50,6 +50,84 @@ platformSecrets:
         path: platform/medlink-db-credentials
         key: KEYCLOAK_DB_PASSWORD
 
+      # DIRECTORY
+      DIRECTORY_DB_NAME:
+        path: platform/medlink-db-credentials
+        key: DIRECTORY_DB_NAME
+
+      DIRECTORY_DB_USER:
+        path: platform/medlink-db-credentials
+        key: DIRECTORY_DB_USER
+
+      DIRECTORY_DB_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: DIRECTORY_DB_PASSWORD
+
+      # PRATICIEN
+      PRATICIEN_DB_NAME:
+        path: platform/medlink-db-credentials
+        key: PRATICIEN_DB_NAME
+
+      PRATICIEN_DB_USER:
+        path: platform/medlink-db-credentials
+        key: PRATICIEN_DB_USER
+
+      PRATICIEN_DB_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: PRATICIEN_DB_PASSWORD
+
+      # SCHEDULING
+      SCHEDULING_DB_NAME:
+        path: platform/medlink-db-credentials
+        key: SCHEDULING_DB_NAME
+
+      SCHEDULING_DB_USER:
+        path: platform/medlink-db-credentials
+        key: SCHEDULING_DB_USER
+
+      SCHEDULING_DB_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: SCHEDULING_DB_PASSWORD
+
+      # MEDICAL
+      MEDICAL_DB_NAME:
+        path: platform/medlink-db-credentials
+        key: MEDICAL_DB_NAME
+
+      MEDICAL_DB_USER:
+        path: platform/medlink-db-credentials
+        key: MEDICAL_DB_USER
+
+      MEDICAL_DB_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: MEDICAL_DB_PASSWORD
+
+      # NOTIFICATION
+      NOTIFICATION_DB_NAME:
+        path: platform/medlink-db-credentials
+        key: NOTIFICATION_DB_NAME
+
+      NOTIFICATION_DB_USER:
+        path: platform/medlink-db-credentials
+        key: NOTIFICATION_DB_USER
+
+      NOTIFICATION_DB_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: NOTIFICATION_DB_PASSWORD
+
+      # WORKFLOW
+      WORKFLOW_DB_NAME:
+        path: platform/medlink-db-credentials
+        key: WORKFLOW_DB_NAME
+
+      WORKFLOW_DB_USER:
+        path: platform/medlink-db-credentials
+        key: WORKFLOW_DB_USER
+
+      WORKFLOW_DB_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: WORKFLOW_DB_PASSWORD
+
   # ==========================================
   # Keycloak
   # ==========================================
