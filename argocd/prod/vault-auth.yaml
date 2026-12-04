@@ -2,7 +2,9 @@
 #
 # Vault validates each pod's ServiceAccount token by calling the EKS
 # TokenReview API with the token below. system:auth-delegator allows exactly
-# that and nothing else. The vault-bootstrap Job gives this token to Vault.
+# that and nothing else. This legacy reviewer token is not read or modified by
+# the production vault-bootstrap Job. Verify whether the already configured
+# Vault auth mount still uses it before scheduling its separate removal.
 #
 # Lives in the root app (project "default") because the "medlink" project does
 # not allow cluster-scoped resources such as ClusterRoleBinding.

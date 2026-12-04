@@ -1,6 +1,6 @@
 apiVersion: v2
 name: vault-bootstrap
-description: Initialises, unseals and configures Vault (KV v2, AppRole, per-service policies) for MedLink
+description: One-shot Vault integration bootstrap for MedLink (production platform credentials; legacy local setup)
 type: application
-version: 1.0.0
-appVersion: "1.0.0"
+version: 2.0.0
+appVersion: "2.0.0"

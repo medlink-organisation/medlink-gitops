@@ -1,16 +1,61 @@
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: {{ include "vb.name" . }}
+  name: {{ include "vb.serviceAccountName" . }}
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "vb.labels" . | nindent 4 }}
   annotations:
     # Created before the Sync-hook Job (wave 0).
     argocd.argoproj.io/sync-wave: "-1"
+{{- if .Values.production.enabled }}
 ---
-# Reads the init/token/seed/reviewer Secrets, writes the *-vault-credentials
-# Secrets (AppRole mode) and reads the EKS endpoint ConfigMap (Kubernetes mode).
+# Cross-namespace Role: the Job runs in medlink and creates only platform
+# credentials. Kubernetes cannot restrict the create verb by resourceNames;
+# get/update are restricted to the declared existingSecret names.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "vb.name" . }}
+  namespace: platform
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    # Created before the Sync-hook Job (wave 0).
+    argocd.argoproj.io/sync-wave: "-1"
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      {{- range .Values.platformSecrets }}
+      - {{ .name | quote }}
+      {{- end }}
+    verbs: ["get", "update"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "vb.name" . }}
+  namespace: platform
+  labels:
+    {{- include "vb.labels" . | nindent 4 }}
+  annotations:
+    # Created before the Sync-hook Job (wave 0).
+    argocd.argoproj.io/sync-wave: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "vb.name" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "vb.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- else }}
+---
+# Legacy local permissions for init/unseal, AppRole and seed Secrets.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -18,9 +63,6 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "vb.labels" . | nindent 4 }}
-  annotations:
-    # Created before the Sync-hook Job (wave 0).
-    argocd.argoproj.io/sync-wave: "-1"
 rules:
   - apiGroups: [""]
     resources: ["secrets"]
@@ -36,14 +78,12 @@ metadata:
   namespace: {{ .Release.Namespace }}
   labels:
     {{- include "vb.labels" . | nindent 4 }}
-  annotations:
-    # Created before the Sync-hook Job (wave 0).
-    argocd.argoproj.io/sync-wave: "-1"
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: {{ include "vb.name" . }}
 subjects:
   - kind: ServiceAccount
-    name: {{ include "vb.name" . }}
+    name: {{ include "vb.serviceAccountName" . }}
     namespace: {{ .Release.Namespace }}
+{{- end }}

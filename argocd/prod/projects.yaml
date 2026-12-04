@@ -1,53 +1,65 @@
-# Cluster add-ons (ingress controller, Sealed Secrets controller).
-# They install CRDs and cluster-wide RBAC, so this project allows cluster resources.
+# ==========================================
+# Platform infrastructure project
+# ==========================================
+
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
+
 metadata:
   name: platform
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
+
 spec:
   description: MedLink cluster add-ons
+
   sourceRepos:
     - https://traefik.github.io/charts
-    - https://bitnami.github.io/sealed-secrets
+
   destinations:
     - namespace: traefik
       server: https://kubernetes.default.svc
-    - namespace: sealed-secrets
-      server: https://kubernetes.default.svc
+
   clusterResourceWhitelist:
     - group: '*'
       kind: '*'
+
   namespaceResourceWhitelist:
     - group: '*'
       kind: '*'
+
 ---
-# MedLink workloads, in two namespaces:
-#   platform - shared infrastructure (PostgreSQL, Kafka, MinIO, ClamAV,
-#              Keycloak, config, discovery, gateway, pgAdmin)
-#   medlink  - business services and the frontend
-# Only namespaced resources are allowed (plus the Namespace itself).
+# ==========================================
+# MedLink workloads project
+# ==========================================
+
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
+
 metadata:
   name: medlink
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
+
 spec:
   description: MedLink workloads managed from this GitOps repository
+
   sourceRepos:
     - https://github.com/medlink-organisation/medlink-gitops.git
+
   destinations:
     - namespace: medlink
       server: https://kubernetes.default.svc
+
     - namespace: platform
       server: https://kubernetes.default.svc
+
   clusterResourceWhitelist:
     - group: ''
       kind: Namespace
+
   namespaceResourceWhitelist:
     - group: '*'
       kind: '*'

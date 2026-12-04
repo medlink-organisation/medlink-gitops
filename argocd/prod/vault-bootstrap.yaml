@@ -1,13 +1,12 @@
-# Job that configures the external Vault (EC2): KV v2, Kubernetes auth, and
-# one policy + one Kubernetes auth role per service. The services log in with
-# their own ServiceAccount token (no AppRole credentials in prod).
+# One-shot Job that reads five platform credential paths through Kubernetes auth and
+# reconciles declared platform existingSecret objects. It never configures Vault.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: medlink-vault-bootstrap
   namespace: argocd
   annotations:
-    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-wave: "-1"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
@@ -25,6 +24,7 @@ spec:
     namespace: medlink
   syncPolicy:
     automated:
+      enabled: false
       prune: true
       selfHeal: true
     syncOptions:

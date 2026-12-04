@@ -146,10 +146,17 @@ Two things differ from local:
   StorageClass (`argocd/prod/storageclass-gp3.yaml`), because EKS ships none.
 
 `medlink-infra/scripts/cluster-up.sh` installs Argo CD and applies
-`bootstrap-prod.yaml`. One-time secrets setup:
+`bootstrap-prod.yaml`. The production Vault bootstrap now authenticates with a
+projected Kubernetes JWT and materialises only the four verified platform
+`existingSecret` objects. Create its restricted Vault policy and role using
+[`docs/vault-bootstrap-production.md`](docs/vault-bootstrap-production.md).
+
+The legacy SealedSecrets remain referenced for a staged migration. Do not
+remove them in the same sync without first detaching their owner references.
+The old setup below is retained only as historical migration context:
 
 ```sh
-# 1. Token for the vault-bootstrap Job (created by the Vault instance on first boot)
+# Legacy only: token previously consumed by the vault-bootstrap Job.
 aws ssm get-parameter --name /medlink/vault/bootstrap-token --with-decryption \
   --query Parameter.Value --output text
 #    -> put it in VAULT_BOOTSTRAP_TOKEN in /secure/medlink-prod.env

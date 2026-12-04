@@ -29,15 +29,6 @@ env:
     value: http://config-service:8899
   - name: DISCOVERY_SERVICE_URL
     value: http://discovery-service:8761/eureka
-  - name: VAULT_URI
-    value: http://vault-active:8200
-  - name: SPRING_CLOUD_VAULT_AUTHENTICATION
-    value: KUBERNETES
-  - name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
-    value: praticien-service
-# Vault: Kubernetes auth. The pod logs in with its own ServiceAccount token
-# (Vault role "praticien-service", created by the vault-bootstrap Job), so no
-# credentials Secret is needed. The token must be mounted for that.
 serviceAccount:
   create: true
   name: praticien-service
@@ -45,6 +36,13 @@ serviceAccount:
 vault:
   enabled: true
   role: praticien-service
+  audience: vault
+  tokenExpirationSeconds: 3600
+  address: "https://10.0.0.10:8200"
+  tls:
+    enabled: true
+    configMapName: vault-ca
+    mountPath: /etc/vault/tls
 probes:
   enabled: true
   startup:

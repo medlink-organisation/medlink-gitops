@@ -17,15 +17,208 @@
 # Everything is idempotent: running it again changes nothing that is in place.
 set -euo pipefail
 
-: "${MODE:=bootstrap}"
 : "${VAULT_ADDR:?VAULT_ADDR is required}"
-: "${NAMESPACE:?NAMESPACE is required}"
 : "${CONFIG_FILE:=/config/config.json}"
 
 log() { printf '%s [vault-bootstrap] %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
 
 cfg() { jq -r "$1" "$CONFIG_FILE"; }
+
+# ---------------------------------------------------------------------------
+# Production path: read-only Vault access and targeted Kubernetes Secret sync.
+# None of the legacy init/unseal/configuration functions below are called when
+# production.enabled=true.
+# ---------------------------------------------------------------------------
+
+PROD_WORK_DIR=""
+PROD_TOKEN_HEADER_FILE=""
+
+production_cleanup() {
+  # Best-effort revocation also covers a failure after login. The response is
+  # discarded because it can contain authentication metadata.
+  if [[ -n "$PROD_TOKEN_HEADER_FILE" && -s "$PROD_TOKEN_HEADER_FILE" && -s "${VAULT_CACERT:-}" ]]; then
+    curl --silent --request POST --cacert "$VAULT_CACERT" \
+      --config "$PROD_TOKEN_HEADER_FILE" --output /dev/null \
+      "${VAULT_ADDR}/v1/auth/token/revoke-self" 2>/dev/null || true
+  fi
+  if [[ -n "$PROD_WORK_DIR" && -d "$PROD_WORK_DIR" ]]; then
+    find "$PROD_WORK_DIR" -type f -delete
+    rmdir "$PROD_WORK_DIR" 2>/dev/null || true
+  fi
+}
+
+production_vault_request() {
+  local method="$1" path="$2" output="$3" input="${4:-}"
+  local -a args=(
+    --silent --show-error --fail-with-body
+    --request "$method"
+    --cacert "$VAULT_CACERT"
+    --header "Content-Type: application/json"
+    --output "$output"
+  )
+  [[ -s "$PROD_TOKEN_HEADER_FILE" ]] && args+=(--config "$PROD_TOKEN_HEADER_FILE")
+  [[ -n "$input" ]] && args+=(--data-binary "@${input}")
+  curl "${args[@]}" "${VAULT_ADDR}/v1/${path}"
+}
+
+production_wait_for_vault() {
+  local timeout deadline
+  timeout="$(cfg '.waitTimeoutSeconds')"
+  deadline=$(( $(date +%s) + timeout ))
+  while true; do
+    if curl --silent --show-error --fail \
+      --cacert "$VAULT_CACERT" \
+      --output "${PROD_WORK_DIR}/health.json" \
+      "${VAULT_ADDR}/v1/sys/health?standbyok=true&perfstandbyok=true" 2>/dev/null &&
+      jq -e '.initialized == true and .sealed == false' "${PROD_WORK_DIR}/health.json" >/dev/null; then
+      log "Vault is reachable, initialized and unsealed"
+      return
+    fi
+    (( $(date +%s) >= deadline )) && die "Vault is unavailable or sealed after ${timeout}s"
+    log "waiting for Vault over verified HTTPS..."
+    sleep 5
+  done
+}
+
+production_login() {
+  jq -n --rawfile jwt "$VAULT_TOKEN_FILE" --arg role "$VAULT_ROLE" \
+    '{jwt: ($jwt | rtrimstr("\n")), role: $role}' >"${PROD_WORK_DIR}/login.json"
+  production_vault_request POST auth/kubernetes/login \
+    "${PROD_WORK_DIR}/login-response.json" "${PROD_WORK_DIR}/login.json" ||
+    die "Vault Kubernetes login failed"
+
+  local token
+  token="$(jq -r '.auth.client_token // empty' "${PROD_WORK_DIR}/login-response.json")"
+  [[ -n "$token" ]] || die "Vault login response did not contain a client token"
+  printf 'header = "X-Vault-Token: %s"\n' "$token" >"$PROD_TOKEN_HEADER_FILE"
+  rm -f "${PROD_WORK_DIR}/login.json" "${PROD_WORK_DIR}/login-response.json"
+  log "authenticated to Vault with Kubernetes auth"
+}
+
+production_read_value_base64() {
+  local logical_path="$1" key="$2" response_file="$3"
+  production_vault_request GET "secret/data/${logical_path}" "$response_file" ||
+    die "cannot read required Vault path secret/${logical_path}"
+  jq -er --arg key "$key" \
+    '.data.data[$key] | select(type == "string" and length > 0) | @base64' \
+    "$response_file" || die "required key ${key} is missing or empty at secret/${logical_path}"
+}
+
+# Resolve and validate every Vault value into protected temporary manifests
+# before making the first Kubernetes mutation. This avoids partially populated
+# platform credentials when a later Vault key is missing.
+production_prepare_secrets() {
+  local count index item namespace name mappings target_key source_path source_key response_file data_file encoded_file next_data_file manifest
+  count="$(cfg '.platformSecrets | length')"
+  [[ "$count" -gt 0 ]] || die "platformSecrets must declare at least one Secret"
+  jq -e '
+    (.platformSecrets | all(.[]; .namespace == "platform")) and
+    ([.platformSecrets[] | (.namespace + "/" + .name)] | length == (unique | length))
+  ' "$CONFIG_FILE" >/dev/null ||
+    die "platformSecrets must contain unique Secret names in the platform namespace"
+
+  for (( index = 0; index < count; index++ )); do
+    item="$(jq -c ".platformSecrets[$index]" "$CONFIG_FILE")"
+    namespace="$(jq -er '.namespace | select(type == "string" and length > 0)' <<<"$item")" ||
+      die "platformSecrets[$index].namespace is required"
+    name="$(jq -er '.name | select(type == "string" and length > 0)' <<<"$item")" ||
+      die "platformSecrets[$index].name is required"
+    mappings="$(jq -ec '.data | select(type == "object" and length > 0)' <<<"$item")" ||
+      die "platformSecrets[$index].data must not be empty"
+    data_file="${PROD_WORK_DIR}/data-${index}.json"
+    printf '{}' >"$data_file"
+
+    while IFS= read -r target_key; do
+      source_path="$(jq -er --arg key "$target_key" '.[$key].path | select(type == "string" and length > 0)' <<<"$mappings")" ||
+        die "Vault path is missing for ${namespace}/${name} key ${target_key}"
+      source_key="$(jq -er --arg key "$target_key" '.[$key].key | select(type == "string" and length > 0)' <<<"$mappings")" ||
+        die "Vault key is missing for ${namespace}/${name} key ${target_key}"
+      response_file="${PROD_WORK_DIR}/vault-${index}.json"
+      encoded_file="${PROD_WORK_DIR}/encoded-${index}.txt"
+      next_data_file="${PROD_WORK_DIR}/data-${index}.next.json"
+      production_read_value_base64 "$source_path" "$source_key" "$response_file" >"$encoded_file"
+      jq -c --arg key "$target_key" --rawfile encoded "$encoded_file" \
+        '. + {($key): ($encoded | rtrimstr("\n"))}' "$data_file" >"$next_data_file"
+      mv "$next_data_file" "$data_file"
+      rm -f "$response_file" "$encoded_file"
+    done < <(jq -r 'keys[]' <<<"$mappings")
+
+    manifest="${PROD_WORK_DIR}/secret-${index}.json"
+    jq -n --arg namespace "$namespace" --arg name "$name" --slurpfile data "$data_file" \
+      '{apiVersion:"v1", kind:"Secret", metadata:{namespace:$namespace, name:$name,
+        labels:{"app.kubernetes.io/managed-by":"vault-bootstrap", "app.kubernetes.io/part-of":"medlink"}},
+        type:"Opaque", data:$data[0]}' >"$manifest"
+  done
+  log "validated every required Vault path and key"
+}
+
+production_sync_secrets() {
+  local manifest namespace name current current_file desired_data resource_version update_file
+  for manifest in "${PROD_WORK_DIR}"/secret-*.json; do
+    namespace="$(jq -r '.metadata.namespace' "$manifest")"
+    name="$(jq -r '.metadata.name' "$manifest")"
+    current_file="${PROD_WORK_DIR}/current-${name}.json"
+
+    if ! kubectl -n "$namespace" get secret "$name" -o json >"$current_file" 2>/dev/null; then
+      kubectl create -f "$manifest" >/dev/null || die "failed to create Secret ${namespace}/${name}"
+      log "created Secret ${namespace}/${name}"
+      continue
+    fi
+
+    desired_data="$(jq -cS '.data' "$manifest")"
+    current="$(jq -cS '.data // {}' "$current_file")"
+    if [[ "$current" == "$desired_data" ]]; then
+      log "Secret ${namespace}/${name} is up to date"
+      continue
+    fi
+
+    resource_version="$(jq -r '.metadata.resourceVersion' "$current_file")"
+    update_file="${PROD_WORK_DIR}/update-${name}.json"
+    jq --slurpfile desired "$manifest" --arg rv "$resource_version" '
+      .data = $desired[0].data |
+      .metadata.resourceVersion = $rv |
+      .metadata.labels = ((.metadata.labels // {}) + {
+        "app.kubernetes.io/managed-by":"vault-bootstrap",
+        "app.kubernetes.io/part-of":"medlink"
+      }) |
+      del(.metadata.managedFields)
+    ' "$current_file" >"$update_file"
+    kubectl replace -f "$update_file" >/dev/null || die "failed to update Secret ${namespace}/${name}"
+    log "updated Secret ${namespace}/${name}"
+  done
+}
+
+production_revoke_token() {
+  [[ -s "$PROD_TOKEN_HEADER_FILE" ]] || return 0
+  if production_vault_request POST auth/token/revoke-self "${PROD_WORK_DIR}/revoke.json"; then
+    log "revoked the bootstrap Vault token"
+  else
+    log "WARNING: Vault token self-revocation failed; its short TTL remains the fallback"
+  fi
+  rm -f "$PROD_TOKEN_HEADER_FILE" "${PROD_WORK_DIR}/revoke.json"
+}
+
+production_bootstrap() {
+  : "${VAULT_ROLE:?VAULT_ROLE is required in production}"
+  : "${VAULT_TOKEN_FILE:?VAULT_TOKEN_FILE is required in production}"
+  : "${VAULT_CACERT:?VAULT_CACERT is required in production}"
+  [[ "$VAULT_ADDR" == https://* ]] || die "VAULT_ADDR must use HTTPS in production"
+  [[ -s "$VAULT_CACERT" ]] || die "Vault CA file is missing or empty"
+  [[ -s "$VAULT_TOKEN_FILE" ]] || die "projected Vault JWT is missing or empty"
+
+  umask 077
+  PROD_WORK_DIR="$(mktemp -d)"
+  PROD_TOKEN_HEADER_FILE="${PROD_WORK_DIR}/vault-token.conf"
+  trap production_cleanup EXIT
+
+  production_wait_for_vault
+  production_login
+  production_prepare_secrets
+  production_sync_secrets
+  production_revoke_token
+  log "production platform credential bootstrap completed"
+}
 
 # vault_api <method> <path> [json-body] -> prints the body, fails on HTTP >= 400
 vault_api() {
@@ -348,8 +541,14 @@ bootstrap() {
   log "done"
 }
 
-case "$MODE" in
-  bootstrap) bootstrap ;;
-  unseal) unseal_all ;;
-  *) die "unknown MODE: $MODE" ;;
-esac
+if [[ "$(cfg '.production.enabled // false')" == "true" ]]; then
+  production_bootstrap
+else
+  : "${MODE:=bootstrap}"
+  : "${NAMESPACE:?NAMESPACE is required outside production}"
+  case "$MODE" in
+    bootstrap) bootstrap ;;
+    unseal) unseal_all ;;
+    *) die "unknown MODE: $MODE" ;;
+  esac
+fi

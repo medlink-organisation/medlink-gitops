@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 # Seal MedLink's Kubernetes Secrets for one cluster.
+# Sealed Secrets is supported only in local development.
+if [[ "${1:-}" == "prod" ]]; then
+  echo "Production credentials are managed by Vault." >&2
+  exit 1
+fi
 #
 #   ./scripts/generate-sealed-secrets.sh <local|prod> <env-file> <cert.pem> [seed-dir]
 #

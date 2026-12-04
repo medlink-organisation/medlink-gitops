@@ -4,11 +4,26 @@ image:
   tag: "1.34.6"
   pullPolicy: IfNotPresent
 
+# Production uses a deliberately smaller code path that can only read fixed
+# Vault KV paths and reconcile declared Kubernetes Secrets. Keep false for the
+# existing local init/unseal/AppRole workflow.
+production:
+  enabled: false
+
+serviceAccount:
+  name: ""
+  automountServiceAccountToken: false
+
 vault:
   # Address used for init and configuration. Standby nodes forward requests
   # to the active node, so pod 0 works for HA too. The vault-active Service
   # has no endpoints until Vault is unsealed, so it cannot be used here.
   addr: http://vault-0.vault-internal:8200
+  role: vault-bootstrap
+  tokenFile: /var/run/secrets/vault/token
+  caCert: /etc/vault/tls/ca.crt
+  tokenExpirationSeconds: 3600
+  caConfigMapName: vault-ca
 
 # Vault outside the cluster (prod: EC2 instance from medlink-infra).
 # Creates a vault-active Service + EndpointSlice pointing at its private IP.
@@ -88,6 +103,10 @@ services: []
 #    secretName: auth-service-vault-credentials
 #    roleIdKey: AUTH_VAULT_ROLE_ID
 #    secretIdKey: AUTH_VAULT_SECRET_ID
+
+# Production-only mappings. Each target Kubernetes key identifies its exact
+# source KV v2 logical path and key. Values are never rendered into manifests.
+platformSecrets: []
 
 job:
   backoffLimit: 6

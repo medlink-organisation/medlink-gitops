@@ -19,6 +19,7 @@ spec:
     namespace: argocd
   syncPolicy:
     automated:
+      enabled: false
       prune: true
       selfHeal: true
     retry:

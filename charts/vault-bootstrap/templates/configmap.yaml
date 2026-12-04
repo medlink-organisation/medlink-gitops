@@ -12,7 +12,15 @@ data:
   bootstrap.sh: |-
 {{ .Files.Get "files/bootstrap.sh" | indent 4 }}
   config.json: |-
+{{- if .Values.production.enabled }}
 {{ dict
+    "production" .Values.production
+    "waitTimeoutSeconds" .Values.waitTimeoutSeconds
+    "platformSecrets" .Values.platformSecrets
+  | toPrettyJson | indent 4 }}
+{{- else }}
+{{ dict
+    "production" .Values.production
     "waitTimeoutSeconds" .Values.waitTimeoutSeconds
     "init" .Values.init
     "unseal" (omit .Values.unseal "cronJob")
@@ -22,3 +30,4 @@ data:
     "auth" .Values.auth
     "services" .Values.services
   | toPrettyJson | indent 4 }}
+{{- end }}

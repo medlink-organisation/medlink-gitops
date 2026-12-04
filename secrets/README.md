@@ -17,5 +17,12 @@ applies them, and the Sealed Secrets controller decrypts them in the cluster.
 | `keycloak-service-credentials` | Keycloak (DB, bootstrap admin, realm placeholders) |
 | `medlink-db-credentials` | PostgreSQL (superuser + Keycloak DB init) |
 | `minio-credentials` | MinIO |
-| `vault-bootstrap-token` | vault-bootstrap Job, prod only |
+| `vault-bootstrap-token` | Legacy prod bootstrap token; no longer consumed, pending a separate safe cleanup |
 | `<name>-vault-seed` | optional, copied by vault-bootstrap to `secret/<name>` in Vault |
+
+The production bootstrap now reads platform credentials directly from Vault
+with Kubernetes authentication. The four platform SealedSecrets remain
+referenced temporarily. Before removing them, first make their generated
+Secrets independent of their SealedSecret owner references, verify the live
+Secrets, then remove the four files from the Argo CD include set in a later
+sync. Deleting a SealedSecret that still owns its Secret can delete the Secret.

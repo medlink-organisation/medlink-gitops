@@ -1,33 +1,46 @@
 fullnameOverride: config-service
-# Kubernetes namespace (read by the ApplicationSet, not by the chart).
+
 namespace: platform
+
 replicas: 1
+
 image:
   repository: medaligdira/config-service
   tag: "1.0.5"
+
 container:
   port: 8899
+
 service:
   port: 8899
+
 env:
   - name: SERVER_PORT
     value: "8899"
+
+  - name: CONFIG_REPOS
+    value: "https://github.com/medlink-organisation/config-repos.git"
+
   - name: KAFKA_BOOTSTRAP_SERVERS
     value: kafka:9092
+
   - name: DISCOVERY_SERVICE_URL
     value: http://discovery-service:8761/eureka
-  # Misspelt name kept from the original repo in case config-service's
-  # application.yaml reads it. Delete it once you have checked.
+
   - name: DISOVVERY_SERVICE_URL
     value: http://discovery-service:8761/eureka
+
   - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_BROKERS
     value: kafka:9092
-# CONFIG_REPOS + GITHUB_WEBHOOK_SECRET (Sealed Secret).
+
+# GITHUB_WEBHOOK_SECRET provided by Vault Bootstrap.
 existingSecret: config-service-credentials
+
 probes:
   enabled: true
   startup:
     failureThreshold: 60
+
 resources:
   requests:
     cpu: 100m

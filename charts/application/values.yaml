@@ -129,3 +129,10 @@ vault:
   role: ""
   audience: vault
   tokenExpirationSeconds: 3600
+
+  address: "https://10.0.0.10:8200"
+
+  tls:
+    enabled: false
+    configMapName: vault-ca
+    mountPath: /etc/vault/tls

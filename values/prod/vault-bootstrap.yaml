@@ -1,52 +1,153 @@
-# Production on EKS: Vault runs on an EC2 instance (medlink-infra), with
-# KMS auto-unseal. It was initialised by the instance itself, so this Job
-# never initialises or unseals it: it only configures it.
-externalVault:
+# Production bootstrap is intentionally limited to a one-shot materialisation
+# of five existing platform credentials.
+# Vault itself, Kubernetes auth, roles, policies and KV data
+# are administered outside Kubernetes.
+
+production:
   enabled: true
-  # terraform output vault_private_ip (medlink-infra)
-  hostname: ip-10-0-0-10.eu-west-1.compute.internal
-  ip: 10.0.0.10
-  port: 8200
+
+serviceAccount:
+  name: vault-bootstrap
+  automountServiceAccountToken: false
+
+externalVault:
+  enabled: false
 
 vault:
-  addr: http://vault-active:8200
+  addr: https://10.0.0.10:8200
+  role: vault-bootstrap
+  tokenFile: /var/run/secrets/vault/token
+  caCert: /etc/vault/tls/ca.crt
+  tokenExpirationSeconds: 3600
+  caConfigMapName: vault-ca
 
+waitTimeoutSeconds: 300
+
+# Platform credentials retrieved from Vault KV v2.
+# API path: /v1/secret/data/<path>
+
+platformSecrets:
+
+  # ==========================================
+  # PostgreSQL
+  # ==========================================
+  - name: medlink-db-credentials
+    namespace: platform
+    data:
+      POSTGRES_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: POSTGRES_PASSWORD
+
+      KEYCLOAK_DB_NAME:
+        path: platform/medlink-db-credentials
+        key: KEYCLOAK_DB_NAME
+
+      KEYCLOAK_DB_USER:
+        path: platform/medlink-db-credentials
+        key: KEYCLOAK_DB_USER
+
+      KEYCLOAK_DB_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: KEYCLOAK_DB_PASSWORD
+
+  # ==========================================
+  # Keycloak
+  # ==========================================
+  - name: keycloak-service-credentials
+    namespace: platform
+    data:
+
+      # Reuse PostgreSQL credentials
+      KC_DB_URL_DATABASE:
+        path: platform/medlink-db-credentials
+        key: KEYCLOAK_DB_NAME
+
+      KC_DB_USERNAME:
+        path: platform/medlink-db-credentials
+        key: KEYCLOAK_DB_USER
+
+      KC_DB_PASSWORD:
+        path: platform/medlink-db-credentials
+        key: KEYCLOAK_DB_PASSWORD
+
+      # Keycloak administration
+      KC_BOOTSTRAP_ADMIN_USERNAME:
+        path: platform/keycloak-service-credentials
+        key: KC_BOOTSTRAP_ADMIN_USERNAME
+
+      KC_BOOTSTRAP_ADMIN_PASSWORD:
+        path: platform/keycloak-service-credentials
+        key: KC_BOOTSTRAP_ADMIN_PASSWORD
+
+      # Confidential Spring client
+      MEDILINK_SPRING_CLIENT_SECRET:
+        path: platform/keycloak-service-credentials
+        key: MEDILINK_SPRING_CLIENT_SECRET
+
+      # Application administrator
+      MEDILINK_ADMIN_EMAIL:
+        path: platform/keycloak-service-credentials
+        key: MEDILINK_ADMIN_EMAIL
+
+      MEDILINK_ADMIN_INITIAL_PASSWORD:
+        path: platform/keycloak-service-credentials
+        key: MEDILINK_ADMIN_INITIAL_PASSWORD
+
+      # SMTP credentials
+      GMAIL_APP_PASSWORD:
+        path: platform/keycloak-service-credentials
+        key: GMAIL_APP_PASSWORD
+
+  # ==========================================
+  # MinIO
+  # ==========================================
+  - name: minio-credentials
+    namespace: platform
+    data:
+      MINIO_ROOT_USER:
+        path: platform/minio-credentials
+        key: MINIO_ROOT_USER
+
+      MINIO_ROOT_PASSWORD:
+        path: platform/minio-credentials
+        key: MINIO_ROOT_PASSWORD
+
+  # ==========================================
+  # pgAdmin
+  # ==========================================
+  - name: pgadmin-credentials
+    namespace: platform
+    data:
+      PGADMIN_DEFAULT_EMAIL:
+        path: platform/pgadmin-credentials
+        key: PGADMIN_DEFAULT_EMAIL
+
+      PGADMIN_DEFAULT_PASSWORD:
+        path: platform/pgadmin-credentials
+        key: PGADMIN_DEFAULT_PASSWORD
+
+  # ==========================================
+  # Spring Cloud Config
+  # ==========================================
+  - name: config-service-credentials
+    namespace: platform
+    data:
+      GITHUB_WEBHOOK_SECRET:
+        path: platform/config-service-credentials
+        key: GITHUB_WEBHOOK_SECRET
+
+# Vault initialization is managed outside Kubernetes.
 init:
   enabled: false
 
+# Vault auto-unseal is managed by AWS KMS.
 unseal:
   enabled: false
   cronJob:
     enabled: false
 
-# Sealed from the SSM parameter /medlink/vault/bootstrap-token (see README).
-token:
-  secretName: vault-bootstrap-token
-  secretKey: token
-
-# Kubernetes auth: every pod logs in to Vault with its own ServiceAccount token.
-# No AppRole, no role_id/secret_id Secrets.
-auth:
-  method: kubernetes
-
-# One policy + one Kubernetes auth role per service. serviceAccount must match
-# the pod's ServiceAccount, i.e. the fullnameOverride in values/prod/applications/,
-# and namespace its namespace (default medlink; gateway-service runs in platform).
-services:
-  - name: auth-service
-    serviceAccount: auth-service
-  - name: directory-service
-    serviceAccount: directory-service
-  - name: gateway-service
-    serviceAccount: gateway-service
-    namespace: platform
-  - name: medical-record-service
-    serviceAccount: medical-record-service
-  - name: notification-service
-    serviceAccount: notification-service
-  - name: praticien-service
-    serviceAccount: praticien-service
-  - name: scheduling-service
-    serviceAccount: scheduling-service
-  - name: workflow-service
-    serviceAccount: workflow-service
+# Bootstrap Job configuration
+job:
+  backoffLimit: 3
+  activeDeadlineSeconds: 600
+  ttlSecondsAfterFinished: 86400

@@ -17,7 +17,7 @@ spec:
     matchLabels:
       {{- include "service.selectorLabels" . | nindent 6 }}
 
-    template:
+  template:
     metadata:
       labels:
         {{- include "service.selectorLabels" . | nindent 8 }}
@@ -105,8 +105,9 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
 
-          # ConfigMaps and existing Kubernetes Secrets
+          # ConfigMaps and Kubernetes Secrets
           {{- if or .Values.env .Values.existingSecret .Values.secretEnv .Values.extraSecrets }}
+
           envFrom:
 
             {{- if .Values.env }}
@@ -124,7 +125,7 @@ spec:
 
             {{- range .Values.extraSecrets }}
             - secretRef:
-                name: {{ . }}
+                name: {{ . | quote }}
             {{- end }}
 
           {{- end }}
@@ -141,18 +142,21 @@ spec:
             {{- if .Values.vault.enabled }}
 
             - name: VAULT_ROLE
-              value: {{ required "vault.role is required when Vault is enabled" .Values.vault.role | quote }}
+              value: {{ required "vault.role is required" .Values.vault.role | quote }}
+
+            - name: VAULT_ADDR
+              value: {{ required "vault.address is required" .Values.vault.address | quote }}
+
+            - name: VAULT_TOKEN_FILE
+              value: "/var/run/secrets/vault/token"
+
+            # Vault TLS
+            {{- if .Values.vault.tls.enabled }}
+
+            - name: VAULT_CACERT
+              value: {{ printf "%s/ca.crt" .Values.vault.tls.mountPath | quote }}
 
             {{- end }}
-
-            # Individual keys from an existing Kubernetes Secret
-            {{- range .Values.existingSecretEnv }}
-
-            - name: {{ .name }}
-              valueFrom:
-                secretKeyRef:
-                  name: {{ required "existingSecretEnv needs existingSecret" $.Values.existingSecret }}
-                  key: {{ .key }}
 
             {{- end }}
 
@@ -211,12 +215,21 @@ spec:
 
           volumeMounts:
 
-            # Vault projected JWT
             {{- if .Values.vault.enabled }}
 
+            # Vault projected JWT
             - name: vault-token
               mountPath: /var/run/secrets/vault
               readOnly: true
+
+            # Vault CA certificate
+            {{- if .Values.vault.tls.enabled }}
+
+            - name: vault-ca
+              mountPath: {{ .Values.vault.tls.mountPath | quote }}
+              readOnly: true
+
+            {{- end }}
 
             {{- end }}
 
@@ -246,21 +259,32 @@ spec:
 
       volumes:
 
-        # Kubernetes ServiceAccount token dedicated to Vault
         {{- if .Values.vault.enabled }}
 
+        # Dedicated Kubernetes JWT for Vault
         - name: vault-token
           projected:
             sources:
-
               - serviceAccountToken:
-                  audience: {{ required "vault.audience is required" .Values.vault.audience | quote }}
-                  expirationSeconds: {{ required "vault.tokenExpirationSeconds is required" .Values.vault.tokenExpirationSeconds }}
+                  audience: {{ .Values.vault.audience | quote }}
+                  expirationSeconds: {{ .Values.vault.tokenExpirationSeconds }}
                   path: token
+
+        # Vault CA certificate
+        {{- if .Values.vault.tls.enabled }}
+
+        - name: vault-ca
+          configMap:
+            name: {{ .Values.vault.tls.configMapName | quote }}
+            items:
+              - key: ca.crt
+                path: ca.crt
 
         {{- end }}
 
-        # Keycloak Realm ConfigMap
+        {{- end }}
+
+        # Keycloak Realm
         {{- if .Values.realmConfig.enabled }}
 
         - name: realm-import
