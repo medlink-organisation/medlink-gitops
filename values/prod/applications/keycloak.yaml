@@ -35,11 +35,12 @@ env:
     value: "true"
   - name: KC_HTTP_ENABLED
     value: "true"
-  # Same address as docker compose: the browser reaches Keycloak through
-  # "kubectl port-forward svc/keycloak 8080:8080", so tokens carry
-  # iss=http://localhost:8080/realms/medilink, exactly as with compose.
+  - name: KC_HOSTNAME
+    value: https://keycloak.34-246-198-61.sslip.io
   - name: KC_HOSTNAME_STRICT
-    value: "false"
+    value: "true"
+  - name: KC_HOSTNAME_BACKCHANNEL_DYNAMIC
+    value: "true"
   - name: KC_PROXY_HEADERS
     value: xforwarded
 # DB credentials, bootstrap admin, and the placeholders used by the realm file
@@ -49,7 +50,7 @@ realmConfig:
   enabled: true
   # Same realm file as docker compose (keycloak/medilink-realm.json).
   fileName: medilink-realm.json
-  sourceFile: files/medilink-realm.json
+  sourceFile: files/medilink-realm-prod.json
 # Same providers and themes as docker compose (keycloak/providers, keycloak/themes),
 # mounted into the stock image. Copies live in charts/application/files/keycloak/.
 extraFiles:
@@ -96,6 +97,7 @@ ingress:
   # Public test: HTTPS with a Let's Encrypt certificate
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
     traefik.ingress.kubernetes.io/router.tls.certresolver: le
   tls:
     - hosts:
