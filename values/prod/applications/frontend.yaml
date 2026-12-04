@@ -1,11 +1,9 @@
 fullnameOverride: medlink-frontend
-# Kubernetes namespace (read by the ApplicationSet, not by the chart).
 namespace: medlink
 replicas: 1
 image:
   repository: medaligdira/medlink-frontend
-  # Updated by the medlink-app CI (local) or the promote workflow (prod).
-  tag: "1.0.5"
+  tag: 1.0.6
 container:
   port: 80
 service:
@@ -40,21 +38,30 @@ probes:
 ingress:
   enabled: true
   className: traefik
-  # Public test: HTTPS with a Let's Encrypt certificate
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls.certresolver: le
   tls:
-    - hosts:
-        - medlink.34-246-198-61.sslip.io
+  - hosts:
+    - medlink.34-246-198-61.sslip.io
   hosts:
-    - host: medlink.34-246-198-61.sslip.io
-      paths:
-        - path: /
-          pathType: Prefix
-# Public test: nginx config from charts/application/files/frontend/
+  - host: medlink.34-246-198-61.sslip.io
+    paths:
+    - path: /
+      pathType: Prefix
 extraFiles:
-  - name: nginx
-    glob: files/frontend/default.conf
-    stripPrefix: files/frontend/
-    mountPath: /etc/nginx/conf.d
+- name: nginx
+  glob: files/frontend/default.conf
+  stripPrefix: files/frontend/
+  mountPath: /etc/nginx/conf.d
+env:
+- name: MEDLINK_PRODUCTION
+  value: 'true'
+- name: MEDLINK_GATEWAY_URL
+  value: https://api.34-246-198-61.sslip.io
+- name: MEDLINK_KEYCLOAK_URL
+  value: https://keycloak.34-246-198-61.sslip.io
+- name: MEDLINK_KEYCLOAK_REALM
+  value: medilink
+- name: MEDLINK_KEYCLOAK_CLIENT_ID
+  value: medilink-angular
