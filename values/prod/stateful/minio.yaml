@@ -31,7 +31,7 @@ persistence:
   enabled: true
   mountPath: /data
   size: 10Gi
-  storageClassName: ""
+  storageClassName: gp3
   accessModes:
     - ReadWriteOnce
 resources:
