@@ -1,46 +1,32 @@
 fullnameOverride: config-service
-
 namespace: platform
-
 replicas: 1
-
 image:
   repository: medaligdira/config-service
-  tag: "1.0.5"
-
+  tag: "1.0.6"
 container:
   port: 8899
-
 service:
   port: 8899
-
 env:
   - name: SERVER_PORT
     value: "8899"
-
   - name: CONFIG_REPOS
     value: "https://github.com/medlink-organisation/config-repos.git"
-
   - name: KAFKA_BOOTSTRAP_SERVERS
     value: kafka.platform.svc.cluster.local:9092
-
   - name: DISCOVERY_SERVICE_URL
     value: http://discovery-service.platform.svc.cluster.local:8761/eureka
-
   - name: DISOVVERY_SERVICE_URL
     value: http://discovery-service.platform.svc.cluster.local:8761/eureka
-
   - name: SPRING_CLOUD_STREAM_KAFKA_BINDER_BROKERS
     value: kafka.platform.svc.cluster.local:9092
-
 # GITHUB_WEBHOOK_SECRET provided by Vault Bootstrap.
 existingSecret: config-service-credentials
-
 probes:
   enabled: true
   startup:
     failureThreshold: 60
-
 resources:
   requests:
     cpu: 100m
