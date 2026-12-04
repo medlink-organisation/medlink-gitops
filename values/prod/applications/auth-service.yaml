@@ -1,42 +1,64 @@
 fullnameOverride: auth-service
-# Kubernetes namespace (read by the ApplicationSet, not by the chart).
 namespace: medlink
 replicas: 1
 image:
   repository: medaligdira/auth-service
-  # Updated by the CI (local) or the promote workflow (prod).
-  tag: "1.0.6"
+  tag: 1.0.6
 container:
   port: 8061
   extraPorts:
-    - name: grpc
-      containerPort: 9091
+  - name: grpc
+    containerPort: 9091
 service:
   port: 8061
   extraPorts:
-    - name: grpc
-      port: 9091
+  - name: grpc
+    port: 9091
 env:
-  - name: SPRING_PROFILES_ACTIVE
-    value: dev
-  - name: SERVER_PORT
-    value: "8061"
-  - name: AUTH_GRPC_PORT
-    value: "9091"
-  - name: PRATICIEN_GRPC_HOST
-    value: praticien-service
-  - name: PRATICIEN_GRPC_PORT
-    value: "9092"
-  - name: CONFIG_SERVICE_URL
-    value: http://config-service:8899
-  - name: DISCOVERY_SERVICE_URL
-    value: http://discovery-service:8761/eureka
-  - name: KEYCLOAK_SERVER_URL
-    value: http://keycloak:8080
-  - name: KEYCLOAK_REALM
-    value: medilink
-  - name: KEYCLOAK_CLIENT_ID
-    value: medilink-spring
+- name: SERVER_PORT
+  value: '8061'
+- name: AUTH_GRPC_PORT
+  value: '9091'
+- name: PRATICIEN_GRPC_HOST
+  value: praticien-service
+- name: PRATICIEN_GRPC_PORT
+  value: '9092'
+- name: SPRING_PROFILES_ACTIVE
+  value: prod
+- name: CONFIG_SERVICE_URL
+  value: http://config-service.platform.svc.cluster.local:8899
+- name: DISCOVERY_SERVICE_URL
+  value: http://discovery-service.platform.svc.cluster.local:8761/eureka
+- name: SPRING_CLOUD_VAULT_ENABLED
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_AUTHENTICATION
+  value: KUBERNETES
+- name: SPRING_CLOUD_VAULT_URI
+  value: https://10.0.0.10:8200
+- name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
+  value: auth-service
+- name: SPRING_CLOUD_VAULT_KUBERNETES_KUBERNETESPATH
+  value: kubernetes
+- name: SPRING_CLOUD_VAULT_KUBERNETES_SERVICEACCOUNTTOKENFILE
+  value: /var/run/secrets/vault/token
+- name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORE
+  value: file:/etc/vault/tls/ca.crt
+- name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORETYPE
+  value: PEM
+- name: SPRING_CLOUD_VAULT_FAILFAST
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_REACTIVE_ENABLED
+  value: 'false'
+- name: SPRING_CLOUD_VAULT_SESSION_LIFECYCLE_ENABLED
+  value: 'true'
+- name: KEYCLOAK_SERVER_URL
+  value: http://keycloak.platform.svc.cluster.local:8080
+- name: KEYCLOAK_ISSUER_URI
+  value: https://keycloak.34-246-198-61.sslip.io
+- name: KEYCLOAK_REALM
+  value: medilink
+- name: KEYCLOAK_CLIENT_ID
+  value: medilink-spring
 serviceAccount:
   create: true
   name: auth-service
@@ -46,7 +68,7 @@ vault:
   role: auth-service
   audience: vault
   tokenExpirationSeconds: 3600
-  address: "https://10.0.0.10:8200"
+  address: https://10.0.0.10:8200
   tls:
     enabled: true
     configMapName: vault-ca
@@ -60,5 +82,5 @@ resources:
     cpu: 100m
     memory: 384Mi
   limits:
-    cpu: "1"
+    cpu: '1'
     memory: 768Mi
