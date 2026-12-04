@@ -24,6 +24,26 @@ spec:
         # "service.type: LoadBalancer" and remove the nodePort lines.
         deployment:
           replicas: 1
+          initContainers:
+            - name: volume-permissions
+              image: busybox:1.37
+              command:
+                - sh
+                - -ec
+                - |
+                  touch /data/acme.json
+                  chown 65532:65532 /data
+                  chown 65532:65532 /data/acme.json
+                  chmod 700 /data
+                  chmod 600 /data/acme.json
+              securityContext:
+                runAsUser: 0
+                runAsGroup: 0
+                runAsNonRoot: false
+                allowPrivilegeEscalation: false
+              volumeMounts:
+                - name: data
+                  mountPath: /data
         # Public test: stay on the node whose public IP is in the host names
         nodeSelector:
           kubernetes.io/hostname: ip-10-0-0-76.eu-west-1.compute.internal
