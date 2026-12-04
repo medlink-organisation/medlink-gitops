@@ -12,10 +12,10 @@ service:
 # ClamAV loads its signature database in memory (~1.5 GB+).
 resources:
   requests:
-    cpu: 100m
-    memory: 1536Mi
+    cpu: 250m
+    memory: 2Gi
   limits:
     cpu: "1"
-    memory: 3Gi
+    memory: 4Gi
 probes:
   enabled: false
