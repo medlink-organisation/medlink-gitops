@@ -146,6 +146,8 @@ spec:
 
             - name: VAULT_ADDR
               value: {{ required "vault.address is required" .Values.vault.address | quote }}
+            - name: VAULT_URI
+              value: {{ required "vault.address is required" .Values.vault.address | quote }}
 
             - name: VAULT_TOKEN_FILE
               value: "/var/run/secrets/vault/token"
