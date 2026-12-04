@@ -1,28 +1,26 @@
 fullnameOverride: gateway-service
-# Kubernetes namespace (read by the ApplicationSet, not by the chart).
 namespace: platform
 replicas: 1
 image:
   repository: medaligdira/gateway-service
-  # Updated by the CI (local) or the promote workflow (prod).
-  tag: "1.0.5"
+  tag: 1.0.5
 container:
   port: 8876
 service:
   port: 8876
 env:
-  - name: SPRING_PROFILES_ACTIVE
-    value: dev
-  - name: SERVER_PORT
-    value: "8876"
-  - name: CONFIG_SERVICE_URL
-    value: http://config-service:8899
-  - name: DISCOVERY_SERVICE_URL
-    value: http://discovery-service:8761/eureka
-  - name: APP_SECURITY_CORS_ALLOWED_ORIGINS
-    value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
-  - name: CORS_ALLOWED_ORIGINS
-    value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
+- name: SERVER_PORT
+  value: '8876'
+- name: DISCOVERY_SERVICE_URL
+  value: http://discovery-service:8761/eureka
+- name: APP_SECURITY_CORS_ALLOWED_ORIGINS
+  value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
+- name: CORS_ALLOWED_ORIGINS
+  value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
+- name: SPRING_PROFILES_ACTIVE
+  value: prod
+- name: CONFIG_SERVICE_URL
+  value: http://config-service.platform.svc.cluster.local:8899
 serviceAccount:
   create: true
   name: gateway-service
@@ -32,7 +30,7 @@ vault:
   role: gateway-service
   audience: vault
   tokenExpirationSeconds: 3600
-  address: "https://10.0.0.10:8200"
+  address: https://10.0.0.10:8200
   tls:
     enabled: true
     configMapName: vault-ca
@@ -46,21 +44,19 @@ resources:
     cpu: 100m
     memory: 384Mi
   limits:
-    cpu: "1"
+    cpu: '1'
     memory: 768Mi
-# Public API entry point for the Angular app (browser -> gateway).
 ingress:
   enabled: true
   className: traefik
-  # Public test: HTTPS with a Let's Encrypt certificate
   annotations:
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls.certresolver: le
   tls:
-    - hosts:
-        - api.34-246-198-61.sslip.io
+  - hosts:
+    - api.34-246-198-61.sslip.io
   hosts:
-    - host: api.34-246-198-61.sslip.io
-      paths:
-        - path: /
-          pathType: Prefix
+  - host: api.34-246-198-61.sslip.io
+    paths:
+    - path: /
+      pathType: Prefix
