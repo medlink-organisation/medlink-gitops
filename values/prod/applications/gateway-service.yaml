@@ -19,6 +19,26 @@ env:
   value: http://localhost:4300,https://medlink.34-246-198-61.sslip.io
 - name: SPRING_PROFILES_ACTIVE
   value: prod
+- name: SPRING_CLOUD_VAULT_ENABLED
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_AUTHENTICATION
+  value: KUBERNETES
+- name: SPRING_CLOUD_VAULT_URI
+  value: https://10.0.0.10:8200
+- name: SPRING_CLOUD_VAULT_KUBERNETES_ROLE
+  value: gateway-service
+- name: SPRING_CLOUD_VAULT_KUBERNETES_KUBERNETESPATH
+  value: kubernetes
+- name: SPRING_CLOUD_VAULT_KUBERNETES_SERVICEACCOUNTTOKENFILE
+  value: /var/run/secrets/vault/token
+- name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORE
+  value: file:/etc/vault/tls/ca.crt
+- name: SPRING_CLOUD_VAULT_SSL_TRUSTSTORETYPE
+  value: PEM
+- name: SPRING_CLOUD_VAULT_FAILFAST
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_REACTIVE_ENABLED
+  value: 'false'
 - name: CONFIG_SERVICE_URL
   value: http://config-service.platform.svc.cluster.local:8899
 serviceAccount:
