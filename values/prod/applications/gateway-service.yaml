@@ -41,6 +41,10 @@ env:
   value: 'false'
 - name: CONFIG_SERVICE_URL
   value: http://config-service.platform.svc.cluster.local:8899
+- name: SPRING_CLOUD_VAULT_CONFIG_LIFECYCLE_ENABLED
+  value: 'false'
+- name: SPRING_CLOUD_VAULT_SESSION_LIFECYCLE_ENABLED
+  value: 'true'
 serviceAccount:
   create: true
   name: gateway-service
