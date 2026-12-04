@@ -45,6 +45,20 @@ env:
   value: 'false'
 - name: SPRING_CLOUD_VAULT_SESSION_LIFECYCLE_ENABLED
   value: 'true'
+- name: SPRING_CONFIG_IMPORT
+  value: optional:configserver:http://config-service.platform.svc.cluster.local:8899,vault://
+- name: SPRING_CLOUD_VAULT_KV_ENABLED
+  value: 'true'
+- name: SPRING_CLOUD_VAULT_KV_BACKEND
+  value: secret
+- name: SPRING_CLOUD_VAULT_KV_BACKENDVERSION
+  value: '2'
+- name: SPRING_CLOUD_VAULT_KV_APPLICATIONNAME
+  value: gateway-service
+- name: SPRING_CLOUD_VAULT_KV_DEFAULTCONTEXT
+  value: gateway-service
+- name: SPRING_CLOUD_VAULT_KV_PROFILES
+  value: ''
 serviceAccount:
   create: true
   name: gateway-service
