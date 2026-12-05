@@ -3,7 +3,7 @@ namespace: medlink
 replicas: 1
 image:
   repository: medaligdira/medlink-frontend
-  tag: 1.0.7
+  tag: 1.0.8
 container:
   port: 80
 service:
