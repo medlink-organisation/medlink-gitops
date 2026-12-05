@@ -61,6 +61,8 @@ env:
   value: '30000'
 - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_COMPONENTS
   value: never
+- name: DIRECTORY_GRPC_TARGET
+  value: static://directory-service.medlink.svc.cluster.local:9096
 serviceAccount:
   create: true
   name: medical-record-service
